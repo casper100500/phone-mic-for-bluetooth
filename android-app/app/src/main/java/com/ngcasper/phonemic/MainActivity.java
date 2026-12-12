@@ -181,8 +181,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         CharSequence name = headset.getProductName();
-        soundText.setText("You hear the call in "
-                + (name == null || name.length() == 0 ? "your Bluetooth headphones" : name));
+        soundText.setText("Sound: "
+                + (name == null || name.length() == 0 ? "Bluetooth headphones" : name));
         showMic(Mic.WORKING, "Checking…");
         checkButton.setEnabled(false);
         LiveCheck.run(this, (result, detail) -> {
@@ -240,16 +240,16 @@ public class MainActivity extends AppCompatActivity {
 
         switch (m) {
             case PHONE:
-                statusTitle.setText("People hear you through the phone");
+                statusTitle.setText("Phone mic in use");
                 break;
             case HEADSET:
-                statusTitle.setText("People hear you through the headphones");
+                statusTitle.setText("Headphones mic in use");
                 break;
             case WORKING:
                 statusTitle.setText("One moment…");
                 break;
             default:
-                statusTitle.setText("Which mic do calls use?");
+                statusTitle.setText("Mic not checked yet");
         }
         optHeadset.setEnabled(!working);
         optPhone.setEnabled(!working);
