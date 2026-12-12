@@ -1,0 +1,14 @@
+# Build outputs
+build/
+.gradle/
+*.apk
+*.aab
+adb-test/microute.jar
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+
+# Phone diagnostics (contain device identifiers)
+adb-test/dumps/
