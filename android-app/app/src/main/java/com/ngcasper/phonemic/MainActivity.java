@@ -21,7 +21,6 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.tabs.TabLayout;
 
 public class MainActivity extends AppCompatActivity {
@@ -129,19 +128,11 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.debugOffButton).setOnClickListener(v -> switchAllDebuggingOff());
-        findViewById(R.id.blockerOnButton).setOnClickListener(v -> openAutoBlocker());
         findViewById(R.id.redoSetupButton).setOnClickListener(v -> {
             MicJob.setPaired(this, false);
             refreshAll();
             selectTab(TAB_SETUP);
         });
-
-        MaterialCheckBox optUsb = findViewById(R.id.optUsb);
-        MaterialCheckBox optDev = findViewById(R.id.optDev);
-        optUsb.setChecked(MicJob.turnOffUsbAfter(this));
-        optDev.setChecked(MicJob.turnOffDevAfter(this));
-        optUsb.setOnCheckedChangeListener((b, v) -> MicJob.setTurnOffUsbAfter(this, v));
-        optDev.setOnCheckedChangeListener((b, v) -> MicJob.setTurnOffDevAfter(this, v));
 
         showMic(Mic.UNKNOWN, "Not checked yet", "Tap “Check again” to see which mic calls use.", "");
         showPage(TAB_STATUS);
@@ -418,8 +409,19 @@ public class MainActivity extends AppCompatActivity {
         boolean paired = MicJob.isPaired(this);
 
         if (ready) {
-            setupIntro.setText("All set ✓  Go to the Status tab to switch the mic.\n"
-                    + "Before each switch: Wi-Fi on, Auto Blocker off. The app does the rest.");
+            setupIntro.setText("All set ✓  Go to the Status tab to switch the mic.");
+            pairGuide.setVisibility(View.GONE);
+            addRow(setupSteps, true, "Paired with Wireless debugging", "Done. Needed only once.", null, null);
+            addRow(setupSteps, true, "Developer options and Wireless debugging",
+                    "Handled automatically: the app turns them on for a few seconds while switching, "
+                            + "then off again. You don’t need to touch them.", null, null);
+            boolean wifiNow = MicJob.onWifi(this);
+            addRow(setupSteps, wifiNow, "When you switch: be on Wi-Fi",
+                    wifiNow ? "Connected now." : "Not on Wi-Fi now. Any Wi-Fi network works.",
+                    wifiNow ? null : "Open", () -> startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
+            addRow(setupSteps, false, "When you switch: Auto Blocker off",
+                    "Android doesn’t let apps see it, so check it yourself.", "Open", this::openAutoBlocker);
+            return;
         } else {
             setupIntro.setText("Needed once. Do the steps from top to bottom. "
                     + "Afterwards the app switches debugging on and off by itself.");

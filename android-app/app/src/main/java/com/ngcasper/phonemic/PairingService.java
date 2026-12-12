@@ -105,18 +105,23 @@ public class PairingService extends Service {
             try {
                 boolean ok = AdbManager.get(this).pair("127.0.0.1", pairingPort, code);
                 if (!ok) throw new IllegalStateException("pairing refused");
-                MicJob.setPaired(this, true);
-                notify(simple("Paired ✓", "Finishing setup…", true));
-                // First connection grants the app the right to switch debugging on/off by itself.
-                String[] r = MicJob.runBlocking(this, MicJob.CMD_STATUS, m -> { });
-                boolean ok2 = r[0].equals(MicJob.Outcome.ON.name()) || r[0].equals(MicJob.Outcome.OFF.name());
-                notify(simple(ok2 ? "Setup complete ✓" : "Paired, but setup not finished",
-                        ok2 ? "Go back to Phone Mic." : "Open Phone Mic to retry (" + r[0] + ").", false));
             } catch (Throwable t) {
                 Log.e(TAG, "pairing failed", t);
                 busy = false;
-                notify(askCode("Pairing failed", "Check the code and try again."));
+                notify(askCode("Code not accepted", "Check the 6-digit code in Settings and try again."));
                 return;
+            }
+            MicJob.setPaired(this, true);
+            notify(simple("Paired ✓", "Finishing setup…", true));
+            try {
+                // First connection grants the app the right to switch debugging on/off by itself.
+                String[] r = MicJob.runBlocking(this, MicJob.CMD_STATUS, m -> { });
+                boolean ok2 = r[0].equals(MicJob.Outcome.ON.name()) || r[0].equals(MicJob.Outcome.OFF.name());
+                notify(simple(ok2 ? "Setup complete ✓" : "Paired ✓ – one more step",
+                        ok2 ? "Go back to Phone Mic." : "Open Phone Mic → Set up → step 6 “Finish”.", false));
+            } catch (Throwable t) {
+                Log.e(TAG, "setup after pairing failed", t);
+                notify(simple("Paired ✓ – one more step", "Open Phone Mic → Set up → step 6 “Finish”.", false));
             }
             stopMdns();
             stopForeground(STOP_FOREGROUND_DETACH);

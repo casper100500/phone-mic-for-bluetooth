@@ -50,7 +50,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:tabGravity="fill"
-        app:tabInlineLabel="true"
+        app:tabInlineLabel="false"
         app:tabMode="fixed" />
 
     <FrameLayout
@@ -498,7 +498,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Put your phone’s protection back. The phone mic setting stays as it is."
+                    android:text="The app needs debugging only for a few seconds while it switches the mic, then turns it off again by itself. Here you can check that everything is off. This doesn’t change the mic setting."
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
 
                 <com.google.android.material.card.MaterialCardView
@@ -526,48 +526,6 @@
                     android:layout_marginTop="16dp"
                     android:text="Switch all debugging off"
                     app:icon="@drawable/ic_power" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/blockerOnButton"
-                    style="?attr/materialButtonTonalStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Turn Auto Blocker on"
-                    app:icon="@drawable/ic_shield" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:text="After each mic switch, the app turns off:"
-                    android:textAppearance="?attr/textAppearanceTitleSmall" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/optWireless"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:enabled="false"
-                    android:text="Wireless debugging (always)" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/optUsb"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="USB debugging" />
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/optDev"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Developer options" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Auto Blocker can only be turned on by you: the button above opens it."
-                    android:textAppearance="?attr/textAppearanceBodySmall" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/redoSetupButton"

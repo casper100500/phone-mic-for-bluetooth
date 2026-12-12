@@ -99,7 +99,12 @@ public final class AdbManager extends AbsAdbConnectionManager {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[4096];
             int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            try {
+                while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            } catch (java.io.IOException e) {
+                // libadb throws "Stream closed." when the command ends instead of returning -1.
+                if (!stream.isClosed()) throw e;
+            }
             return out.toString(StandardCharsets.UTF_8.name()).trim();
         }
     }
