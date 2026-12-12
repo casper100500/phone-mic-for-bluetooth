@@ -8,7 +8,7 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-/** Quick Settings tile: one tap to switch the phone mic on or off. */
+/** Quick Settings tile: one tap to switch the phone mic on or off (Auto Blocker must be off). */
 public class PhoneMicTile extends TileService {
 
     public static void requestUpdate(Context ctx) {
@@ -17,28 +17,36 @@ public class PhoneMicTile extends TileService {
 
     @Override
     public void onStartListening() {
-        if (MicController.shizukuState() != MicController.ShizukuState.READY) {
-            paint(Tile.STATE_UNAVAILABLE, "Start Shizuku");
+        if (!MicJob.isReady(this)) {
+            paint(Tile.STATE_INACTIVE, "Set up in app");
             return;
         }
-        MicController.run(MicController.ACTION_STATUS, (err, active) -> paintActive(err, active));
+        String last = MicJob.lastState(this);
+        if (last.equals("on")) paint(Tile.STATE_ACTIVE, "On");
+        else paint(Tile.STATE_INACTIVE, last.equals("off") ? "Off" : "Tap to switch");
     }
 
     @Override
     public void onClick() {
-        if (MicController.shizukuState() != MicController.ShizukuState.READY) {
+        if (!MicJob.isReady(this)) {
             openApp();
             return;
         }
         Tile tile = getQsTile();
         boolean turnOn = tile == null || tile.getState() != Tile.STATE_ACTIVE;
-        MicController.run(turnOn ? MicController.ACTION_ON : MicController.ACTION_OFF,
-                (err, active) -> paintActive(err, active));
-    }
+        paint(Tile.STATE_UNAVAILABLE, "Working…");
+        MicJob.run(this, turnOn ? MicJob.CMD_ON : MicJob.CMD_OFF, new MicJob.Listener() {
+            @Override
+            public void onProgress(String message) {
+            }
 
-    private void paintActive(String err, boolean active) {
-        if (!err.isEmpty()) paint(Tile.STATE_INACTIVE, "Error");
-        else paint(active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE, active ? "On" : "Off");
+            @Override
+            public void onDone(MicJob.Outcome outcome, String detail) {
+                if (outcome == MicJob.Outcome.ON) paint(Tile.STATE_ACTIVE, "On");
+                else if (outcome == MicJob.Outcome.OFF) paint(Tile.STATE_INACTIVE, "Off");
+                else paint(Tile.STATE_INACTIVE, "Failed – open app");
+            }
+        });
     }
 
     private void paint(int state, String subtitle) {

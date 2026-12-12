@@ -10,12 +10,11 @@ android {
         applicationId 'com.ngcasper.phonemic'
         minSdk 31
         targetSdk 36
-        versionCode 2
-        versionName '1.1'
+        versionCode 4
+        versionName '2.1'
     }
 
     buildFeatures {
-        aidl true
         buildConfig true
     }
 
@@ -23,10 +22,19 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF']
+        }
+    }
 }
 
 dependencies {
     implementation 'com.google.android.material:material:1.14.0'
-    implementation 'dev.rikka.shizuku:api:13.1.5'
-    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    // Built-in ADB client (pairing + wireless debugging), so no PC and no Shizuku are needed
+    implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
+    implementation 'org.conscrypt:conscrypt-android:2.5.3'
+    // Same BouncyCastle flavour as libadb uses, to avoid duplicate classes
+    implementation 'org.bouncycastle:bcpkix-jdk15to18:1.81'
 }
