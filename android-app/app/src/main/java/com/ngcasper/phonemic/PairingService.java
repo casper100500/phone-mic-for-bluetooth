@@ -90,7 +90,7 @@ public class PairingService extends Service {
         Log.i(TAG, "pairing service found: " + host + ":" + port);
         if (port <= 0 || busy) return;
         pairingPort = port;
-        notify(askCode("Pairing code screen found", "Enter the 6-digit code shown in Settings."));
+        notify(askCode("Pairing code screen found", "Tap “Enter code” and type the 6-digit Wi‑Fi pairing code shown in Settings."));
     }
 
     private void pair(String code) {
@@ -147,8 +147,9 @@ public class PairingService extends Service {
     // ---------- Notifications ----------
 
     private Notification searching() {
-        return base("Waiting for the pairing code screen",
-                "Developer options → Wireless debugging → Pair device with pairing code", true)
+        return base("Phone Mic: waiting for the pairing code",
+                "In Settings tap “Wireless debugging” → “Pair device with pairing code”. A 6-digit code appears; "
+                        + "then come back here and tap “Enter code”.", true)
                 .addAction(stopAction())
                 .build();
     }

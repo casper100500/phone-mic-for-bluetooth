@@ -1,0 +1,14 @@
+<!-- Phone with a microphone on its screen: "the phone's own mic". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M16,1H8C6.34,1 5,2.34 5,4v16c0,1.66 1.34,3 3,3h8c1.66,0 3,-1.34 3,-3V4c0,-1.66 -1.34,-3 -3,-3zM17,20c0,0.55 -0.45,1 -1,1H8c-0.55,0 -1,-0.45 -1,-1V4c0,-0.55 0.45,-1 1,-1h8c0.55,0 1,0.45 1,1v16z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,5.5a1.6,1.6 0 0 1 1.6,1.6v3.3a1.6,1.6 0 0 1 -3.2,0v-3.3a1.6,1.6 0 0 1 1.6,-1.6z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.2" android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M9.4,10.3a2.6,2.6 0 0 0 5.2,0M12,12.9v2M10.6,14.9h2.8" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M10.5,18.5h3v1h-3z" />
+</vector>

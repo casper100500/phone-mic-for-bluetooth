@@ -100,8 +100,66 @@ public final class MicJob {
             if (v == null) return null;
             return v.trim().equals("1");
         } catch (Throwable t) {
+            Log.w("PhoneMicJob", "Auto Blocker state not readable: " + t);
             return null;
         }
+    }
+
+    /** Wireless debugging switch: TRUE/FALSE, or null if this Android doesn't let apps read it. */
+    public static Boolean wirelessDebuggingOn(Context c) {
+        try {
+            return Settings.Global.getInt(c.getContentResolver(), "adb_wifi_enabled") == 1;
+        } catch (Settings.SettingNotFoundException e) {
+            return false;
+        } catch (Throwable t) {
+            Log.w("PhoneMicJob", "Wireless debugging state not readable: " + t);
+            return null;
+        }
+    }
+
+    public static boolean usbDebuggingOn(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+    }
+
+    /** Only works once the app has WRITE_SECURE_SETTINGS (after the first setup). */
+    public static boolean enableDeveloperOptions(Context c) {
+        try {
+            return Settings.Global.putInt(c.getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Only works once the app has WRITE_SECURE_SETTINGS (after the first setup). */
+    public static boolean enableWirelessDebugging(Context c) {
+        try {
+            ContentResolver cr = c.getContentResolver();
+            Settings.Global.putInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1);
+            return Settings.Global.putInt(cr, "adb_wifi_enabled", 1);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    // ---------- Options: what to switch off after each change ----------
+
+    private static final String KEY_OFF_USB = "off_usb";
+    private static final String KEY_OFF_DEV = "off_dev";
+
+    public static boolean turnOffUsbAfter(Context c) {
+        return prefs(c).getBoolean(KEY_OFF_USB, true);
+    }
+
+    public static boolean turnOffDevAfter(Context c) {
+        return prefs(c).getBoolean(KEY_OFF_DEV, true);
+    }
+
+    public static void setTurnOffUsbAfter(Context c, boolean v) {
+        prefs(c).edit().putBoolean(KEY_OFF_USB, v).apply();
+    }
+
+    public static void setTurnOffDevAfter(Context c, boolean v) {
+        prefs(c).edit().putBoolean(KEY_OFF_DEV, v).apply();
     }
 
     public static boolean onWifi(Context c) {
@@ -201,15 +259,26 @@ public final class MicJob {
         }
     }
 
-    /** Turns Wireless debugging, USB debugging and Developer options off, if the app is allowed to. */
+    /** After a change: Wireless debugging off, plus USB debugging / Developer options as chosen. */
     static void switchDebuggingOff(Context c, Progress p) {
         if (!canToggleDebugging(c)) return;
         p.say("Switching debugging off…");
+        switchOff(c, turnOffUsbAfter(c), turnOffDevAfter(c));
+    }
+
+    /** "Switch all debugging off" button. Returns false if the app isn't allowed to. */
+    public static boolean switchAllDebuggingOff(Context c) {
+        if (!canToggleDebugging(c)) return false;
+        switchOff(c, true, true);
+        return true;
+    }
+
+    private static void switchOff(Context c, boolean usb, boolean dev) {
         ContentResolver cr = c.getContentResolver();
         try {
             Settings.Global.putInt(cr, "adb_wifi_enabled", 0);
-            Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 0);
-            Settings.Global.putInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0);
+            if (usb || dev) Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 0);
+            if (dev) Settings.Global.putInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0);
         } catch (Throwable ignored) {
         }
     }
