@@ -1,0 +1,10 @@
+<!-- Illustration layer: "voice goes in here" rings around the headphones' mic. Shown only when it is in use. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="200dp"
+    android:viewportWidth="240" android:viewportHeight="200">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:fillColor="#00000000"
+        android:pathData="M103,89a12,12 0 1,0 0,24a12,12 0 1,0 0,-24z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeAlpha="0.45"
+        android:fillColor="#00000000"
+        android:pathData="M103,83a18,18 0 1,0 0,36a18,18 0 1,0 0,-36z" />
+</vector>

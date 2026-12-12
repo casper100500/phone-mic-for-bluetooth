@@ -1,0 +1,14 @@
+<!-- Illustration layer: voice travelling from the mouth to the phone. Shown only when the phone mic is in use. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="200dp"
+    android:viewportWidth="240" android:viewportHeight="200">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M155.5,93.9A34,34 0 0 1 143.9,114" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:strokeAlpha="0.75" android:fillColor="#00000000"
+        android:pathData="M165.3,95.6A44,44 0 0 1 150.3,121.7" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:strokeAlpha="0.5" android:fillColor="#00000000"
+        android:pathData="M175.2,97.4A54,54 0 0 1 156.7,129.4" />
+</vector>

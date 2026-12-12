@@ -4,4 +4,5 @@
     <color name="ng_green">#1E9E5A</color>
     <color name="ng_grey">#7A8494</color>
     <color name="ng_amber">#E0952B</color>
+    <color name="il_idle">#FF6B7178</color>
 </resources>

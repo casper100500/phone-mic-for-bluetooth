@@ -4,13 +4,13 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,9 +18,10 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.tabs.TabLayout;
 
 public class MainActivity extends AppCompatActivity {
@@ -32,21 +33,24 @@ public class MainActivity extends AppCompatActivity {
     private static final int TAB_SETUP = 1;
     private static final int TAB_SECURITY = 2;
 
-    private enum Mic { PHONE, HEADSET, UNKNOWN, CHECKING }
+    private enum Mic { PHONE, HEADSET, UNKNOWN, WORKING }
 
     private TabLayout tabs;
     private View[] pages;
 
     // Status tab
     private TextView soundText;
-    private FrameLayout micCircle;
-    private ImageView micIcon;
-    private TextView micText;
     private TextView statusTitle;
+    private ImageView ilHeadsetMic;
+    private ImageView ilHeadsetWaves;
+    private ImageView ilPhone;
+    private ImageView ilPhoneWaves;
+    private MaterialCardView optHeadset;
+    private MaterialCardView optPhone;
+    private View headsetCircle;
+    private View phoneCircle;
+    private View progressBar;
     private TextView statusText;
-    private TextView statusSource;
-    private TextView progressText;
-    private MaterialButtonToggleGroup micToggle;
     private MaterialButton checkButton;
     private View noticeCard;
     private TextView noticeTitle;
@@ -65,9 +69,6 @@ public class MainActivity extends AppCompatActivity {
     private boolean autoChecked;
     private boolean busy;
     private boolean notifyAsked;
-    private boolean updatingToggle;
-    /** Set after a successful switch: remind the user to turn Auto Blocker back on. */
-    private boolean justSwitched;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,14 +80,17 @@ public class MainActivity extends AppCompatActivity {
                 findViewById(R.id.pageSecurity)};
 
         soundText = findViewById(R.id.soundText);
-        micCircle = findViewById(R.id.micCircle);
-        micIcon = findViewById(R.id.micIcon);
-        micText = findViewById(R.id.micText);
         statusTitle = findViewById(R.id.statusTitle);
+        ilHeadsetMic = findViewById(R.id.ilHeadsetMic);
+        ilHeadsetWaves = findViewById(R.id.ilHeadsetWaves);
+        ilPhone = findViewById(R.id.ilPhone);
+        ilPhoneWaves = findViewById(R.id.ilPhoneWaves);
+        optHeadset = findViewById(R.id.optHeadset);
+        optPhone = findViewById(R.id.optPhone);
+        headsetCircle = findViewById(R.id.headsetCircle);
+        phoneCircle = findViewById(R.id.phoneCircle);
+        progressBar = findViewById(R.id.progressBar);
         statusText = findViewById(R.id.statusText);
-        statusSource = findViewById(R.id.statusSource);
-        progressText = findViewById(R.id.progressText);
-        micToggle = findViewById(R.id.micToggle);
         checkButton = findViewById(R.id.checkButton);
         noticeCard = findViewById(R.id.noticeCard);
         noticeTitle = findViewById(R.id.noticeTitle);
@@ -117,15 +121,8 @@ public class MainActivity extends AppCompatActivity {
         });
 
         checkButton.setOnClickListener(v -> liveCheck());
-        micCircle.setOnClickListener(v -> {
-            if (current == Mic.PHONE) requestChange(false);
-            else if (current == Mic.HEADSET) requestChange(true);
-            else liveCheck();
-        });
-        micToggle.addOnButtonCheckedListener((group, id, checked) -> {
-            if (updatingToggle || !checked) return;
-            requestChange(id == R.id.usePhoneMic);
-        });
+        optHeadset.setOnClickListener(v -> requestChange(false));
+        optPhone.setOnClickListener(v -> requestChange(true));
 
         findViewById(R.id.debugOffButton).setOnClickListener(v -> switchAllDebuggingOff());
         findViewById(R.id.redoSetupButton).setOnClickListener(v -> {
@@ -134,7 +131,7 @@ public class MainActivity extends AppCompatActivity {
             selectTab(TAB_SETUP);
         });
 
-        showMic(Mic.UNKNOWN, "Not checked yet", "Tap “Check again” to see which mic calls use.", "");
+        showMic(Mic.UNKNOWN, "");
         showPage(TAB_STATUS);
     }
 
@@ -169,43 +166,50 @@ public class MainActivity extends AppCompatActivity {
     // =====================================================================================
 
     private void liveCheck() {
+        if (busy) return;
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
-            showMic(Mic.UNKNOWN, "Mic permission needed",
-                    "The check makes a short test recording in “call mode” to see which mic Android picks. "
-                            + "Nothing is saved or sent.", "");
+            showMic(Mic.UNKNOWN, "Allow the microphone so the app can test which mic calls use. "
+                    + "Nothing is saved or sent.");
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_PERMISSION_CODE);
             return;
         }
         AudioManager am = getSystemService(AudioManager.class);
         AudioDeviceInfo headset = LiveCheck.findHeadset(am);
         if (headset == null) {
-            soundText.setText("Bluetooth headphones");
-            showMic(Mic.UNKNOWN, "Connect your headphones",
-                    "The check needs Bluetooth headphones connected. Then tap “Check again”.", "");
+            showNoHeadset();
             return;
         }
         CharSequence name = headset.getProductName();
-        soundText.setText(name == null || name.length() == 0 ? "Bluetooth headphones" : name);
-        showMic(Mic.CHECKING, "Checking…", "Testing a call-style connection (1–3 s).", "");
+        soundText.setText("You hear the call in "
+                + (name == null || name.length() == 0 ? "your Bluetooth headphones" : name));
+        showMic(Mic.WORKING, "Checking…");
         checkButton.setEnabled(false);
         LiveCheck.run(this, (result, detail) -> {
             checkButton.setEnabled(true);
             switch (result) {
                 case PHONE_MIC:
-                    showSetting(true, "Live test with your headphones");
+                    showMic(Mic.PHONE, "Checked with a live test ✓");
                     break;
                 case HEADSET_MIC:
-                    showSetting(false, "Live test with your headphones");
+                    showMic(Mic.HEADSET, "Checked with a live test ✓");
                     break;
                 case NO_HEADSET:
-                    showMic(Mic.UNKNOWN, "Connect your headphones",
-                            "The check needs Bluetooth headphones connected.", "");
+                    showNoHeadset();
                     break;
                 default:
-                    showMic(Mic.UNKNOWN, "Couldn’t tell", "Android didn’t say which mic it would use.", detail);
+                    showMic(Mic.UNKNOWN, "Couldn’t tell which mic Android would use.");
             }
         });
+    }
+
+    /** No headphones connected: show what the app last set, if it knows. */
+    private void showNoHeadset() {
+        soundText.setText("Bluetooth headphones are not connected");
+        String last = MicJob.lastState(this);
+        if (last.equals("on")) showMic(Mic.PHONE, "Connect your headphones to test it live.");
+        else if (last.equals("off")) showMic(Mic.HEADSET, "Connect your headphones to test it live.");
+        else showMic(Mic.UNKNOWN, "Connect your Bluetooth headphones, then tap “Check again”.");
     }
 
     @Override
@@ -216,110 +220,74 @@ public class MainActivity extends AppCompatActivity {
         if (requestCode == NOTIFY_PERMISSION_CODE) startPairing();
     }
 
-    private void showSetting(boolean phoneMic, String source) {
-        if (phoneMic) {
-            showMic(Mic.PHONE, "Phone mic is ON",
-                    "You hear the call in your Bluetooth headphones. People hear you through the phone’s mic.",
-                    source);
-        } else {
-            showMic(Mic.HEADSET, "Phone mic is OFF",
-                    "Calls use your headphones’ own mic over Bluetooth (normal Android behaviour).", source);
-        }
-    }
+    /** Highlights the card of the mic in use and shows one short line under the cards. */
+    private void showMic(Mic m, String text) {
+        boolean working = m == Mic.WORKING;
+        if (!working) current = m;
+        styleOption(optHeadset, headsetCircle, m == Mic.HEADSET, R.color.ng_blue);
+        styleOption(optPhone, phoneCircle, m == Mic.PHONE, R.color.ng_green);
 
-    private void showMic(Mic m, String title, String text, String source) {
-        if (m != Mic.CHECKING) current = m;
-        int color;
-        int icon;
-        String label;
+        // The picture: the mic in use lights up, the other one stays grey.
+        int grey = ContextCompat.getColor(this, R.color.il_idle);
+        int blue = ContextCompat.getColor(this, R.color.ng_blue);
+        int green = ContextCompat.getColor(this, R.color.ng_green);
+        ilHeadsetMic.setImageTintList(ColorStateList.valueOf(m == Mic.HEADSET ? blue : grey));
+        ilHeadsetWaves.setImageTintList(ColorStateList.valueOf(blue));
+        ilHeadsetWaves.setVisibility(m == Mic.HEADSET ? View.VISIBLE : View.INVISIBLE);
+        ilPhone.setImageTintList(ColorStateList.valueOf(m == Mic.PHONE ? green : grey));
+        ilPhoneWaves.setImageTintList(ColorStateList.valueOf(green));
+        ilPhoneWaves.setVisibility(m == Mic.PHONE ? View.VISIBLE : View.INVISIBLE);
+
         switch (m) {
             case PHONE:
-                color = R.color.ng_green;
-                icon = R.drawable.ic_phone_mic;
-                label = "Phone mic";
+                statusTitle.setText("People hear you through the phone");
                 break;
             case HEADSET:
-                color = R.color.ng_blue;
-                icon = R.drawable.ic_headset_bt;
-                label = "Headphones mic\n(Bluetooth)";
+                statusTitle.setText("People hear you through the headphones");
                 break;
-            case CHECKING:
-                color = R.color.ng_grey;
-                icon = R.drawable.ic_refresh;
-                label = "…";
+            case WORKING:
+                statusTitle.setText("One moment…");
                 break;
             default:
-                color = R.color.ng_amber;
-                icon = R.drawable.ic_info;
-                label = "Unknown";
+                statusTitle.setText("Which mic do calls use?");
         }
-        micCircle.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, color)));
-        micIcon.setImageResource(icon);
-        micText.setText(label);
-        statusTitle.setText(title);
+        optHeadset.setEnabled(!working);
+        optPhone.setEnabled(!working);
+        optHeadset.setAlpha(working ? 0.6f : 1f);
+        optPhone.setAlpha(working ? 0.6f : 1f);
+        progressBar.setVisibility(working ? View.VISIBLE : View.GONE);
         statusText.setText(text);
-        statusSource.setText(source);
-        statusSource.setVisibility(source.isEmpty() ? View.GONE : View.VISIBLE);
-        findViewById(R.id.soundCircle).setBackgroundTintList(
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.ng_blue)));
-        if (m != Mic.CHECKING) syncToggle();
+        statusText.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /** Shows the current state on the two toggle buttons, without starting a change. */
-    private void syncToggle() {
-        updatingToggle = true;
-        if (current == Mic.PHONE) micToggle.check(R.id.usePhoneMic);
-        else if (current == Mic.HEADSET) micToggle.check(R.id.useHeadsetMic);
-        else micToggle.clearChecked();
-        updatingToggle = false;
+    private void styleOption(MaterialCardView card, View circle, boolean selected, int colorRes) {
+        int color = ContextCompat.getColor(this, colorRes);
+        int grey = ContextCompat.getColor(this, R.color.ng_grey);
+        card.setStrokeWidth(dp(selected ? 3 : 1));
+        card.setStrokeColor(selected ? color : grey);
+        card.setCardBackgroundColor(selected ? ColorUtils.setAlphaComponent(color, 48) : Color.TRANSPARENT);
+        circle.setBackgroundTintList(ColorStateList.valueOf(selected ? color : grey));
     }
 
-    /** The user wants the phone mic on (true) or off (false). */
+    /** The user tapped a card: phone mic (true) or headphones mic (false). */
     private void requestChange(boolean phoneMic) {
-        if (busy) {
-            syncToggle();
-            return;
-        }
-        if ((phoneMic && current == Mic.PHONE) || (!phoneMic && current == Mic.HEADSET)) {
-            syncToggle();
-            return;
-        }
+        if (busy) return;
+        if ((phoneMic && current == Mic.PHONE) || (!phoneMic && current == Mic.HEADSET)) return;
         if (!MicJob.isReady(this)) {
-            syncToggle();
             toast("First do the one-time setup.");
             selectTab(TAB_SETUP);
-            return;
-        }
-        if (Boolean.TRUE.equals(MicJob.autoBlockerOn(this))) {
-            syncToggle();
-            showNotice("Auto Blocker is ON",
-                    "It blocks the switching. Turn it off, come back and tap again. "
-                            + "You can turn it back on right after.",
-                    "Turn Auto Blocker off", this::openAutoBlocker);
             return;
         }
         change(phoneMic ? MicJob.CMD_ON : MicJob.CMD_OFF);
     }
 
+    /** The card under the two options appears only when the user has to do something. */
     private void refreshNotice() {
         if (busy) return;
         if (!MicJob.isReady(this)) {
             showNotice("One-time setup needed",
                     "To switch the mic, the app needs a one-time setup (about 2 minutes).",
                     "Open Set up", () -> selectTab(TAB_SETUP));
-        } else if (Boolean.TRUE.equals(MicJob.autoBlockerOn(this))) {
-            showNotice("Auto Blocker is ON",
-                    "That’s good for safety, but it blocks switching. To switch: turn it off, switch, "
-                            + "then turn it back on (Security tab).",
-                    "Turn Auto Blocker off", this::openAutoBlocker);
-        } else if (!MicJob.onWifi(this)) {
-            showNotice("Wi-Fi needed to switch",
-                    "Switching uses Wireless debugging, which only works on Wi-Fi (any network).",
-                    "Wi-Fi settings", () -> startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
-        } else if (justSwitched) {
-            showNotice("Done ✓",
-                    "Debugging was switched off again. Turn Auto Blocker back on for full protection.",
-                    "Turn Auto Blocker on", this::openAutoBlocker);
         } else {
             noticeCard.setVisibility(View.GONE);
         }
@@ -335,65 +303,57 @@ public class MainActivity extends AppCompatActivity {
 
     private void change(String command) {
         busy = true;
-        micToggle.setEnabled(false);
         Mic before = current;
         noticeCard.setVisibility(View.GONE);
-        showMic(Mic.CHECKING, "Working…", "This takes a few seconds.", "");
+        checkButton.setEnabled(false);
+        showMic(Mic.WORKING, "Switching…");
         MicJob.run(this, command, new MicJob.Listener() {
             @Override
             public void onProgress(String message) {
-                progressText.setText(message);
+                statusText.setText(message);
             }
 
             @Override
             public void onDone(MicJob.Outcome outcome, String detail) {
                 busy = false;
-                micToggle.setEnabled(true);
-                progressText.setText("");
-                current = before;
+                checkButton.setEnabled(true);
                 switch (outcome) {
                     case ON:
                     case OFF:
-                        justSwitched = true;
-                        showSetting(outcome == MicJob.Outcome.ON, "Read from Android’s audio settings");
+                        showMic(outcome == MicJob.Outcome.ON ? Mic.PHONE : Mic.HEADSET, "Switched ✓");
                         refreshAll();
                         break;
                     case AUTO_BLOCKER_ON:
-                        restore();
-                        showNotice("Auto Blocker is ON", "It blocks debugging. Turn it off, come back and tap again.",
-                                "Turn Auto Blocker off", MainActivity.this::openAutoBlocker);
+                        showMic(before, "");
+                        showNotice("Auto Blocker is ON", "It blocks switching. Turn it off, come back and tap again.",
+                                "Open Auto Blocker", MainActivity.this::openAutoBlocker);
                         break;
                     case NO_WIFI:
-                        restore();
-                        showNotice("Wi-Fi needed", "Connect to any Wi-Fi network and try again.",
+                        showMic(before, "");
+                        showNotice("Wi-Fi needed to switch",
+                                "Connect to any Wi-Fi network and tap again. "
+                                        + "The current setting keeps working without Wi-Fi.",
                                 "Wi-Fi settings", () -> startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
                         break;
                     case NEEDS_PAIRING:
-                        restore();
+                        showMic(before, "");
                         refreshAll();
                         showNotice("Pairing needed", "Android forgot the pairing. Please pair again.",
                                 "Open Set up", () -> selectTab(TAB_SETUP));
                         break;
                     case CANNOT_CONNECT:
-                        restore();
-                        showNotice("Couldn’t start Wireless debugging",
-                                "Check that Auto Blocker is OFF and you’re on Wi-Fi. If Android asks "
+                        showMic(before, "");
+                        showNotice("Couldn’t switch",
+                                "Check that Auto Blocker is off and you’re on Wi-Fi. If Android asks "
                                         + "“Allow wireless debugging on this network?”, tick “Always allow” and tap Allow.",
                                 "Open Auto Blocker", MainActivity.this::openAutoBlocker);
                         break;
                     default:
-                        restore();
-                        showNotice("Something went wrong", detail, "Try again", () -> refreshAll());
+                        showMic(before, "");
+                        showNotice("Something went wrong", detail, "OK",
+                                () -> noticeCard.setVisibility(View.GONE));
                 }
                 PhoneMicTile.requestUpdate(MainActivity.this);
-            }
-
-            private void restore() {
-                if (current == Mic.PHONE || current == Mic.HEADSET) {
-                    showSetting(current == Mic.PHONE, "");
-                } else {
-                    showMic(Mic.UNKNOWN, "Not changed", "", "");
-                }
             }
         });
     }

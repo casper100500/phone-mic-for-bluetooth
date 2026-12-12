@@ -1,0 +1,9 @@
+<!-- Illustration layer: the phone in the hand. Tinted in code. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="200dp"
+    android:viewportWidth="240" android:viewportHeight="200">
+    <group android:pivotX="201" android:pivotY="110" android:rotation="10">
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M190,80h22a6,6 0 0 1 6,6v48a6,6 0 0 1 -6,6h-22a6,6 0 0 1 -6,-6v-48a6,6 0 0 1 6,-6z" />
+    </group>
+</vector>
