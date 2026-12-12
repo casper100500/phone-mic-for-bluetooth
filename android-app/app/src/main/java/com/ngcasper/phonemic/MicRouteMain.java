@@ -14,6 +14,12 @@ import java.util.List;
 public final class MicRouteMain {
 
     private static final int[] PRESETS = {7, 1}; // VOICE_COMMUNICATION, MIC
+    /**
+     * Other recording modes that voice assistants and dictation use:
+     * VOICE_RECOGNITION, UNPROCESSED, VOICE_PERFORMANCE, DEFAULT.
+     * Best effort: a phone that refuses one of these still gets the main two.
+     */
+    private static final int[] EXTRA_PRESETS = {6, 9, 10, 0};
     private static final int ROLE_INPUT = 1;
     private static final int TYPE_BUILTIN_MIC = 15;
 
@@ -26,9 +32,23 @@ public final class MicRouteMain {
                 List<Object> devices = new ArrayList<>();
                 devices.add(builtinMic());
                 for (int p : PRESETS) set.invoke(audio, p, devices);
+                for (int p : EXTRA_PRESETS) {
+                    try {
+                        set.invoke(audio, p, devices);
+                    } catch (Throwable ignored) {
+                        System.err.println("preset " + p + " not set");
+                    }
+                }
             } else if (cmd.equals("clear")) {
                 Method clear = find(audio, "clearPreferredDevicesForCapturePreset");
                 for (int p : PRESETS) clear.invoke(audio, p);
+                for (int p : EXTRA_PRESETS) {
+                    try {
+                        clear.invoke(audio, p);
+                    } catch (Throwable ignored) {
+                        System.err.println("preset " + p + " not cleared");
+                    }
+                }
             }
             System.out.println(isOn(audio) ? "STATE:ON" : "STATE:OFF");
         } catch (Throwable t) {
