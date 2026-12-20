@@ -1,5 +1,11 @@
 # Phone Mic for Bluetooth
 
+[![Release](https://img.shields.io/github/v/release/casper100500/phone-mic-for-bluetooth)](https://github.com/casper100500/phone-mic-for-bluetooth/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/casper100500/phone-mic-for-bluetooth/total)](https://github.com/casper100500/phone-mic-for-bluetooth/releases)
+[![Licence](https://img.shields.io/github/license/casper100500/phone-mic-for-bluetooth)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Android%2012%2B-3DDC84?logo=android&logoColor=white)
+![No root](https://img.shields.io/badge/root-not%20needed-blue)
+
 **Keep listening through Bluetooth headphones, talk through the phone's microphone.**
 
 An Android app that lets you keep listening through your Bluetooth headphones
