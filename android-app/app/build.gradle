@@ -16,8 +16,8 @@ android {
         applicationId 'com.ngcasper.phonemic'
         minSdk 31
         targetSdk 36
-        versionCode 13
-        versionName '2.10'
+        versionCode 15
+        versionName '2.12'
         buildConfigField 'String', 'BUILD_TIME', "\"${new Date().format('d MMM yyyy, HH:mm')}\""
     }
 

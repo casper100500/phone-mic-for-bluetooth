@@ -39,7 +39,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="by NG"
+                android:text="for Bluetooth · by NG"
                 android:textAppearance="?attr/textAppearanceLabelLarge"
                 android:textColor="?attr/colorPrimary" />
         </LinearLayout>
@@ -370,11 +370,12 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/setupIntro"
+                        android:id="@+id/setupTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/setupRefreshButton"
@@ -385,6 +386,15 @@
                         android:text="Refresh"
                         app:icon="@drawable/ic_refresh" />
                 </LinearLayout>
+
+                <!-- One short line under the heading, full width -->
+                <TextView
+                    android:id="@+id/setupIntro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
 
                 <!-- Set-up steps: only shown until set-up is complete. A tick means "step done". -->
                 <com.google.android.material.card.MaterialCardView
@@ -406,20 +416,14 @@
                         android:paddingBottom="8dp" />
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Phone switches: what is ON and OFF right now. Plain labels, no ticks. -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:text="On your phone right now"
-                    android:textAppearance="?attr/textAppearanceTitleMedium"
-                    android:textStyle="bold" />
-
+                <!-- Phone switches: what is ON and OFF right now. Plain labels, no ticks.
+                     Shown instead of the set-up steps once set-up is complete: never both. -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/switchesCard"
                     style="?attr/materialCardViewFilledStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     app:cardCornerRadius="24dp">
 
                     <LinearLayout
@@ -617,7 +621,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Phone Mic by NG"
+                    android:text="Phone Mic for Bluetooth"
                     android:textAppearance="?attr/textAppearanceTitleLarge"
                     android:textStyle="bold" />
 
@@ -641,7 +645,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
-                    android:text="Listen through your Bluetooth headphones while calls and recordings use the phone’s own microphone. No root, no PC."
+                    android:text="Keep listening through Bluetooth headphones, talk through the phone’s microphone. No root, no PC."
                     android:gravity="center_horizontal"
                     android:textAlignment="center"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
@@ -666,7 +670,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="github.com/casper100500/phone-mic"
+                    android:text="github.com/casper100500/\nphone-mic-for-bluetooth"
                     android:gravity="center_horizontal"
                     android:textAlignment="center"
                     android:textAppearance="?attr/textAppearanceBodySmall"
@@ -676,7 +680,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
-                    android:text="Made by Mykola Gorban\nFree and open source, Apache 2.0 licence"
+                    android:text="by NG · Mykola Gorban\nFree and open source, Apache 2.0 licence"
                     android:gravity="center_horizontal"
                     android:textAlignment="center"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />

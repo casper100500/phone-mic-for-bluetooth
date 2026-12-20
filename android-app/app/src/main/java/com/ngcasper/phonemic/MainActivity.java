@@ -254,7 +254,7 @@ public class MainActivity extends AppCompatActivity {
         buildSecurityRows();
     }
 
-    private static final String GITHUB_URL = "https://github.com/casper100500/phone-mic";
+    private static final String GITHUB_URL = "https://github.com/casper100500/phone-mic-for-bluetooth";
 
     /** About tab: version of the installed build and the project's GitHub page. */
     private void setupAbout() {
@@ -458,8 +458,7 @@ public class MainActivity extends AppCompatActivity {
         if (busy) return;
         if ((phoneMic && current == Mic.PHONE) || (!phoneMic && current == Mic.HEADSET)) return;
         if (!MicJob.isReady(this)) {
-            toast("First do the one-time setup.");
-            selectTab(TAB_SETUP);
+            toast("Finish the one-time set-up first. Tap “Open Settings” below.");
             return;
         }
         change(phoneMic ? MicJob.CMD_ON : MicJob.CMD_OFF);
@@ -469,8 +468,8 @@ public class MainActivity extends AppCompatActivity {
     private void refreshNotice() {
         if (busy) return;
         if (!MicJob.isReady(this)) {
-            showNotice("One-time setup needed",
-                    "To switch the mic, the app needs a one-time setup (about 2 minutes).",
+            showNotice("Set-up not finished",
+                    "Switching the mic needs a one-time set-up, about 2 minutes.",
                     "Open Settings", () -> selectTab(TAB_SETUP));
         } else {
             noticeCard.setVisibility(View.GONE);
@@ -552,15 +551,20 @@ public class MainActivity extends AppCompatActivity {
         boolean canToggle = MicJob.canToggleDebugging(this);
         boolean paired = MicJob.isPaired(this);
 
+        // One list at a time: the steps until set-up is done, the phone switches afterwards.
         findViewById(R.id.setupStepsCard).setVisibility(ready ? View.GONE : View.VISIBLE);
+        findViewById(R.id.switchesCard).setVisibility(ready ? View.VISIBLE : View.GONE);
+        findViewById(R.id.debugOnButton).setVisibility(ready ? View.VISIBLE : View.GONE);
+        findViewById(R.id.redoSetupButton).setVisibility(paired ? View.VISIBLE : View.GONE);
+        TextView title = findViewById(R.id.setupTitle);
         if (ready) {
-            // Nothing left to do: the steps disappear, only the list of phone switches stays.
+            title.setText("On your phone right now");
             setupIntro.setText("Ready ✓  Use the Status tab to switch the mic.");
             pairGuide.setVisibility(View.GONE);
             return;
         }
-        setupIntro.setText("Set-up needed, once. Do the steps from top to bottom. "
-                + "Afterwards the app switches debugging on and off by itself.");
+        title.setText("One-time set-up");
+        setupIntro.setText("Do the steps from top to bottom.");
         pairGuide.setVisibility(paired ? View.GONE : View.VISIBLE);
 
         boolean wifi = MicJob.onWifi(this);
