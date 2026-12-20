@@ -363,29 +363,40 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <LinearLayout
+                <!-- The three actions first, always in the same place -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/debugOffButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:text="Switch all debugging off"
+                    app:icon="@drawable/ic_power" />
 
-                    <TextView
-                        android:id="@+id/setupTitle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:textAppearance="?attr/textAppearanceTitleMedium"
-                        android:textStyle="bold" />
+                <!-- For installing an app update from the PC: no "Build number" taps needed -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/debugOnButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Turn debugging on for an app update"
+                    app:icon="@drawable/ic_setup" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/setupRefreshButton"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="Refresh"
-                        app:icon="@drawable/ic_refresh" />
-                </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/setupRefreshButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Refresh"
+                    app:icon="@drawable/ic_refresh" />
+
+                <TextView
+                    android:id="@+id/setupTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textStyle="bold" />
 
                 <!-- One short line under the heading, full width -->
                 <TextView
@@ -437,23 +448,7 @@
                         android:paddingBottom="8dp" />
                 </com.google.android.material.card.MaterialCardView>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/debugOffButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Switch all debugging off"
-                    app:icon="@drawable/ic_power" />
 
-                <!-- For installing an app update from the PC: no "Build number" taps needed -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/debugOnButton"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Turn debugging on for an app update"
-                    app:icon="@drawable/ic_setup" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/redoSetupButton"
