@@ -2,7 +2,7 @@
 
 **Keep listening through Bluetooth headphones, talk through the phone's microphone.**
 
-An Android app (by NG) that lets you keep listening through your Bluetooth headphones
+An Android app that lets you keep listening through your Bluetooth headphones
 while calls and recordings use the **phone's own microphone** instead of the
 headphones' microphone. No root, no PC, and no helper app needed.
 

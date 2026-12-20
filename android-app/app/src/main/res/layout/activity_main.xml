@@ -23,26 +23,19 @@
             android:contentDescription="@null"
             android:src="@mipmap/ic_launcher" />
 
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <!-- Full name on one line; the text shrinks a little rather than wrap at large font sizes -->
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Phone Mic"
-                android:textAppearance="?attr/textAppearanceHeadlineSmall"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="for Bluetooth · by NG"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorPrimary" />
-        </LinearLayout>
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:text="Phone Mic for Bluetooth"
+            android:textAppearance="?attr/textAppearanceHeadlineSmall"
+            android:textStyle="bold"
+            app:autoSizeMaxTextSize="24sp"
+            app:autoSizeMinTextSize="12sp"
+            app:autoSizeTextType="uniform" />
     </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
@@ -675,7 +668,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
-                    android:text="by NG · Mykola Gorban\nFree and open source, Apache 2.0 licence"
+                    android:text="Made by Mykola Gorban\nFree and open source, Apache 2.0 licence"
                     android:gravity="center_horizontal"
                     android:textAlignment="center"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
