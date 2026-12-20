@@ -554,7 +554,9 @@ public class MainActivity extends AppCompatActivity {
         // One list at a time: the steps until set-up is done, the phone switches afterwards.
         findViewById(R.id.setupStepsCard).setVisibility(ready ? View.GONE : View.VISIBLE);
         findViewById(R.id.switchesCard).setVisibility(ready ? View.VISIBLE : View.GONE);
-        findViewById(R.id.debugOnButton).setVisibility(ready ? View.VISIBLE : View.GONE);
+        // Always shown, so the three buttons never move. Dimmed until the app may switch debugging
+        // by itself; tapping it then says why.
+        findViewById(R.id.debugOnButton).setAlpha(canToggle ? 1f : 0.45f);
         findViewById(R.id.redoSetupButton).setVisibility(paired ? View.VISIBLE : View.GONE);
         TextView title = findViewById(R.id.setupTitle);
         if (ready) {
@@ -897,7 +899,6 @@ public class MainActivity extends AppCompatActivity {
     private void switchDebuggingOnForUpdate() {
         if (!MicJob.canToggleDebugging(this)) {
             toast("Finish the set-up steps first. After that the app can turn debugging on by itself.");
-            selectTab(TAB_SETUP);
             return;
         }
         if (!MicJob.onWifi(this)) {
