@@ -4,6 +4,11 @@ An Android app that lets you keep listening through your Bluetooth headphones
 while calls and recordings use the **phone's own microphone** instead of the
 headphones' microphone. No root, no PC, and no helper app needed.
 
+<p>
+  <img src="docs/screenshots/status.png" width="270" alt="Status tab: the phone microphone is in use">
+  <img src="docs/screenshots/settings.png" width="270" alt="Settings tab: set-up state and the phone switches the app depends on">
+</p>
+
 ## Why
 
 Bluetooth headphone microphones are often poor: the other side hears you muffled,
