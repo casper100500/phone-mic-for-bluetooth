@@ -88,14 +88,6 @@
                         android:src="@drawable/il_person" />
 
                     <ImageView
-                        android:id="@+id/ilHeadsetWaves"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@null"
-                        android:src="@drawable/il_headset_waves"
-                        android:visibility="invisible" />
-
-                    <ImageView
                         android:id="@+id/ilHeadsetMic"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
@@ -103,20 +95,59 @@
                         android:src="@drawable/il_headset_on"
                         android:visibility="invisible" />
 
+                    <!-- The boom mic in its original grey: while checking, or when not checked yet -->
                     <ImageView
-                        android:id="@+id/ilPhoneWaves"
+                        android:id="@+id/ilMicOff"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="@null"
-                        android:src="@drawable/il_phone_waves"
+                        android:src="@drawable/il_mic_off" />
+
+                    <!-- The boom mic in blue: drawn in both modes, crossed out in Phone mode -->
+                    <ImageView
+                        android:id="@+id/ilMic"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/il_mic_on"
                         android:visibility="invisible" />
 
+
+
+                    <!-- Red cross over the boom mic: shown in Phone mode, where the headphones' mic is not used -->
                     <ImageView
-                        android:id="@+id/ilPhone"
+                        android:id="@+id/ilMicCross"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="@null"
-                        android:src="@drawable/il_phone_on"
+                        android:src="@drawable/il_mic_cross"
+                        android:visibility="invisible" />
+
+                    <!-- Green glow on the boom mic, pulses while the headphones mic is in use -->
+                    <ImageView
+                        android:id="@+id/ilMicGlow"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/il_mic_glow"
+                        android:visibility="invisible" />
+
+                    <!-- Green glow at the bottom of the phone (its mic), pulses while the phone mic is in use -->
+                    <ImageView
+                        android:id="@+id/ilPhoneGlow"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/il_phone_glow"
+                        android:visibility="invisible" />
+
+                    <!-- White Bluetooth sign on the ear cup, steady in both modes: sound always plays in the headphones -->
+                    <ImageView
+                        android:id="@+id/ilBtSign"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:src="@drawable/il_bt_sign"
                         android:visibility="invisible" />
                 </FrameLayout>
 
@@ -318,7 +349,7 @@
             </LinearLayout>
         </ScrollView>
 
-        <!-- ================= Tab 2: Set up ================= -->
+        <!-- ================= Tab 2: Settings (set-up steps + phone switches) ================= -->
         <ScrollView
             android:id="@+id/pageSetup"
             android:layout_width="match_parent"
@@ -355,7 +386,9 @@
                         app:icon="@drawable/ic_refresh" />
                 </LinearLayout>
 
+                <!-- Set-up steps: only shown until set-up is complete. A tick means "step done". -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/setupStepsCard"
                     style="?attr/materialCardViewFilledStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -372,6 +405,60 @@
                         android:paddingEnd="12dp"
                         android:paddingBottom="8dp" />
                 </com.google.android.material.card.MaterialCardView>
+
+                <!-- Phone switches: what is ON and OFF right now. Plain labels, no ticks. -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="On your phone right now"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewFilledStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:cardCornerRadius="24dp">
+
+                    <LinearLayout
+                        android:id="@+id/securityRows"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="16dp"
+                        android:paddingTop="8dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="8dp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/debugOffButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Switch all debugging off"
+                    app:icon="@drawable/ic_power" />
+
+                <!-- For installing an app update from the PC: no "Build number" taps needed -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/debugOnButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Turn debugging on for an app update"
+                    app:icon="@drawable/ic_setup" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/redoSetupButton"
+                    style="?attr/borderlessButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="4dp"
+                    android:text="Forget pairing and set up again" />
 
                 <!-- Pairing guide: where the 6-digit code appears and where to type it -->
                 <com.google.android.material.card.MaterialCardView
@@ -501,56 +588,6 @@
                             android:textAppearance="?attr/textAppearanceBodyMedium" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-        </ScrollView>
-
-        <!-- ================= Tab 3: Security ================= -->
-        <ScrollView
-            android:id="@+id/pageSecurity"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/debugOffButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Switch all debugging off"
-                    app:icon="@drawable/ic_power" />
-
-                <com.google.android.material.card.MaterialCardView
-                    style="?attr/materialCardViewFilledStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="24dp">
-
-                    <LinearLayout
-                        android:id="@+id/securityRows"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingStart="16dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="8dp" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/redoSetupButton"
-                    style="?attr/borderlessButtonStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="16dp"
-                    android:text="Forget pairing and set up again" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>

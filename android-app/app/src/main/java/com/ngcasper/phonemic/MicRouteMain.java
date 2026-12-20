@@ -16,10 +16,11 @@ public final class MicRouteMain {
     private static final int[] PRESETS = {7, 1}; // VOICE_COMMUNICATION, MIC
     /**
      * Other recording modes that voice assistants and dictation use:
-     * VOICE_RECOGNITION, UNPROCESSED, VOICE_PERFORMANCE, DEFAULT.
+     * VOICE_RECOGNITION, UNPROCESSED, VOICE_PERFORMANCE, DEFAULT,
+     * and CAMCORDER (sound of videos recorded in apps).
      * Best effort: a phone that refuses one of these still gets the main two.
      */
-    private static final int[] EXTRA_PRESETS = {6, 9, 10, 0};
+    private static final int[] EXTRA_PRESETS = {6, 9, 10, 0, 5};
     private static final int ROLE_INPUT = 1;
     private static final int TYPE_BUILTIN_MIC = 15;
 

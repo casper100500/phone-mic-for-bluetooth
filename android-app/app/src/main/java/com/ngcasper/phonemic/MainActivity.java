@@ -1,6 +1,7 @@
 package com.ngcasper.phonemic;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.net.ConnectivityManager;
@@ -42,7 +43,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int TAB_STATUS = 0;
     private static final int TAB_SETUP = 1;
-    private static final int TAB_SECURITY = 2;
 
     private enum Mic { PHONE, HEADSET, UNKNOWN, WORKING }
 
@@ -53,9 +53,11 @@ public class MainActivity extends AppCompatActivity {
     private TextView soundText;
     private TextView statusTitle;
     private ImageView ilHeadsetMic;
-    private ImageView ilHeadsetWaves;
-    private ImageView ilPhone;
-    private ImageView ilPhoneWaves;
+    private ImageView ilMic;
+    private ImageView ilPhoneGlow;
+    private ImageView ilBtSign;
+    private ValueAnimator pictureAnim;
+    private ImageView ilMicGlow;
     private MaterialCardView optHeadset;
     private MaterialCardView optPhone;
     private View headsetCircle;
@@ -68,12 +70,12 @@ public class MainActivity extends AppCompatActivity {
     private TextView noticeText;
     private MaterialButton noticeButton;
 
-    // Set up tab
+    // Settings tab: set-up steps
     private TextView setupIntro;
     private LinearLayout setupSteps;
     private View pairGuide;
 
-    // Security tab
+    // Settings tab: phone switches
     private LinearLayout securityRows;
 
     private Mic current = Mic.UNKNOWN;
@@ -118,15 +120,24 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         tabs = findViewById(R.id.tabs);
-        pages = new View[]{findViewById(R.id.pageStatus), findViewById(R.id.pageSetup),
-                findViewById(R.id.pageSecurity)};
+        pages = new View[]{findViewById(R.id.pageStatus), findViewById(R.id.pageSetup)};
 
         soundText = findViewById(R.id.soundText);
         statusTitle = findViewById(R.id.statusTitle);
         ilHeadsetMic = findViewById(R.id.ilHeadsetMic);
-        ilHeadsetWaves = findViewById(R.id.ilHeadsetWaves);
-        ilPhone = findViewById(R.id.ilPhone);
-        ilPhoneWaves = findViewById(R.id.ilPhoneWaves);
+        ilMic = findViewById(R.id.ilMic);
+        ilPhoneGlow = findViewById(R.id.ilPhoneGlow);
+        ilBtSign = findViewById(R.id.ilBtSign);
+        // The layers are drawn on a 680x600 canvas; each glow grows around its mic: (334,285) and (530,428).
+        ilPhoneGlow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            v.setPivotX((r - l) * 530f / 680f);
+            v.setPivotY((b - t) * 428f / 600f);
+        });
+        ilMicGlow = findViewById(R.id.ilMicGlow);
+        ilMicGlow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            v.setPivotX((r - l) * 334f / 680f);
+            v.setPivotY((b - t) * 285f / 600f);
+        });
         optHeadset = findViewById(R.id.optHeadset);
         optPhone = findViewById(R.id.optPhone);
         headsetCircle = findViewById(R.id.headsetCircle);
@@ -144,8 +155,7 @@ public class MainActivity extends AppCompatActivity {
         securityRows = findViewById(R.id.securityRows);
 
         tabs.addTab(tabs.newTab().setText("Status").setIcon(R.drawable.ic_mic));
-        tabs.addTab(tabs.newTab().setText("Set up").setIcon(R.drawable.ic_setup));
-        tabs.addTab(tabs.newTab().setText("Security").setIcon(R.drawable.ic_shield));
+        tabs.addTab(tabs.newTab().setText("Settings").setIcon(R.drawable.ic_setup));
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -167,6 +177,7 @@ public class MainActivity extends AppCompatActivity {
         optPhone.setOnClickListener(v -> requestChange(true));
 
         findViewById(R.id.debugOffButton).setOnClickListener(v -> switchAllDebuggingOff());
+        findViewById(R.id.debugOnButton).setOnClickListener(v -> switchDebuggingOnForUpdate());
         findViewById(R.id.setupRefreshButton).setOnClickListener(v -> {
             refreshAll();
             toast("Checked again ✓");
@@ -185,6 +196,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         PairingService.setListener(this::onPairingState);
+        animatePicture(current);
         android.content.ContentResolver cr = getContentResolver();
         cr.registerContentObserver(Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
                 false, settingsObserver);
@@ -206,6 +218,7 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {
         }
         mainHandler.removeCallbacks(refreshSoon);
+        if (pictureAnim != null) pictureAnim.cancel();
         super.onStop();
     }
 
@@ -314,15 +327,14 @@ public class MainActivity extends AppCompatActivity {
         styleOption(optHeadset, headsetCircle, m == Mic.HEADSET, R.color.ng_blue);
         styleOption(optPhone, phoneCircle, m == Mic.PHONE, R.color.ng_green);
 
-        // The picture: the mic in use lights up (blue headphones or green phone), the other stays grey.
-        int blue = ContextCompat.getColor(this, R.color.ng_blue);
-        int green = ContextCompat.getColor(this, R.color.ng_green);
-        ilHeadsetMic.setVisibility(m == Mic.HEADSET ? View.VISIBLE : View.INVISIBLE);
-        ilHeadsetWaves.setImageTintList(ColorStateList.valueOf(blue));
-        ilHeadsetWaves.setVisibility(m == Mic.HEADSET ? View.VISIBLE : View.INVISIBLE);
-        ilPhone.setVisibility(m == Mic.PHONE ? View.VISIBLE : View.INVISIBLE);
-        ilPhoneWaves.setImageTintList(ColorStateList.valueOf(green));
-        ilPhoneWaves.setVisibility(m == Mic.PHONE ? View.VISIBLE : View.INVISIBLE);
+        // The picture: headphones and boom mic are blue in both modes (the sound always plays there). In Phone
+        // mode the boom mic is crossed out in red. A green glow pulses on the mic that is in use.
+        boolean known = m == Mic.HEADSET || m == Mic.PHONE;
+        ilHeadsetMic.setVisibility(known ? View.VISIBLE : View.INVISIBLE);
+        ilMic.setVisibility(known ? View.VISIBLE : View.INVISIBLE);
+        findViewById(R.id.ilMicOff).setVisibility(known ? View.INVISIBLE : View.VISIBLE);
+        findViewById(R.id.ilMicCross).setVisibility(m == Mic.PHONE ? View.VISIBLE : View.INVISIBLE);
+        animatePicture(m);
 
         switch (m) {
             case PHONE:
@@ -344,6 +356,40 @@ public class MainActivity extends AppCompatActivity {
         progressBar.setVisibility(working ? View.VISIBLE : View.GONE);
         statusText.setText(text);
         statusText.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * The Bluetooth sign on the ear cup is shown steadily in both modes (sound arrives there). Only the mic
+     * in use flashes: a green glow pulses on the boom mic in Headphones mode, or on the bottom of the phone
+     * in Phone mode.
+     */
+    private void animatePicture(Mic m) {
+        boolean headset = m == Mic.HEADSET, phone = m == Mic.PHONE;
+        ilBtSign.setVisibility(headset || phone ? View.VISIBLE : View.INVISIBLE);
+        ilMicGlow.setVisibility(headset ? View.VISIBLE : View.INVISIBLE);
+        ilPhoneGlow.setVisibility(phone ? View.VISIBLE : View.INVISIBLE);
+        if (!headset && !phone) {
+            if (pictureAnim != null) pictureAnim.cancel();
+            return;
+        }
+        if (pictureAnim == null) {
+            pictureAnim = ValueAnimator.ofFloat(0f, 1f);
+            pictureAnim.setDuration(1400);
+            pictureAnim.setInterpolator(new android.view.animation.LinearInterpolator());
+            pictureAnim.setRepeatCount(ValueAnimator.INFINITE);
+            pictureAnim.addUpdateListener(a -> {
+                float f = (float) a.getAnimatedValue();
+                // Lights up quickly, then fades until the next beat.
+                float beat = f < 0.15f ? f / 0.15f : 1f - (f - 0.15f) / 0.85f;
+                float scale = 0.6f + 1.0f * f;
+                for (View glow : new View[]{ilMicGlow, ilPhoneGlow}) {
+                    glow.setScaleX(scale);
+                    glow.setScaleY(scale);
+                    glow.setAlpha(beat);
+                }
+            });
+        }
+        if (!pictureAnim.isStarted()) pictureAnim.start();
     }
 
     private void styleOption(MaterialCardView card, View circle, boolean selected, int colorRes) {
@@ -373,7 +419,7 @@ public class MainActivity extends AppCompatActivity {
         if (!MicJob.isReady(this)) {
             showNotice("One-time setup needed",
                     "To switch the mic, the app needs a one-time setup (about 2 minutes).",
-                    "Open Set up", () -> selectTab(TAB_SETUP));
+                    "Open Settings", () -> selectTab(TAB_SETUP));
         } else {
             noticeCard.setVisibility(View.GONE);
         }
@@ -425,7 +471,7 @@ public class MainActivity extends AppCompatActivity {
                         showMic(before, "");
                         refreshAll();
                         showNotice("Pairing needed", "Android forgot the pairing. Please pair again.",
-                                "Open Set up", () -> selectTab(TAB_SETUP));
+                                "Open Settings", () -> selectTab(TAB_SETUP));
                         break;
                     case CANNOT_CONNECT:
                         showMic(before, "");
@@ -445,7 +491,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================================================================
-    // Set up tab
+    // Settings tab: set-up steps
     // =====================================================================================
 
     private void buildSetupSteps() {
@@ -454,24 +500,15 @@ public class MainActivity extends AppCompatActivity {
         boolean canToggle = MicJob.canToggleDebugging(this);
         boolean paired = MicJob.isPaired(this);
 
+        findViewById(R.id.setupStepsCard).setVisibility(ready ? View.GONE : View.VISIBLE);
         if (ready) {
-            setupIntro.setText("All set ✓  Go to the Status tab to switch the mic.");
+            // Nothing left to do: the steps disappear, only the list of phone switches stays.
+            setupIntro.setText("Ready ✓  Use the Status tab to switch the mic.");
             pairGuide.setVisibility(View.GONE);
-            addRow(setupSteps, true, "Paired with Wireless debugging", "Done. Needed only once.", null, null);
-            addRow(setupSteps, true, "Developer options and Wireless debugging",
-                    "Handled automatically: the app turns them on for a few seconds while switching, "
-                            + "then off again. You don’t need to touch them.", null, null);
-            boolean wifiNow = MicJob.onWifi(this);
-            addRow(setupSteps, wifiNow, "When you switch: be on Wi-Fi",
-                    wifiNow ? "Connected now." : "Not on Wi-Fi now. Any Wi-Fi network works.",
-                    wifiNow ? null : "Open", () -> startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
-            addRow(setupSteps, false, "When you switch: Auto Blocker off",
-                    "Android doesn’t let apps see it, so check it yourself.", "Open", this::openAutoBlocker);
             return;
-        } else {
-            setupIntro.setText("Needed once. Do the steps from top to bottom. "
-                    + "Afterwards the app switches debugging on and off by itself.");
         }
+        setupIntro.setText("Set-up needed, once. Do the steps from top to bottom. "
+                + "Afterwards the app switches debugging on and off by itself.");
         pairGuide.setVisibility(paired ? View.GONE : View.VISIBLE);
 
         boolean wifi = MicJob.onWifi(this);
@@ -711,23 +748,102 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =====================================================================================
-    // Security tab
+    // Settings tab: phone switches
     // =====================================================================================
 
+    /** What is ON and OFF on the phone right now. Plain labels: no ticks, no "good/bad" colours. */
     private void buildSecurityRows() {
         securityRows.removeAllViews();
+        boolean ready = MicJob.isReady(this);
+        boolean wifi = MicJob.onWifi(this);
         boolean dev = MicJob.developerOptionsOn(this);
         boolean usb = dev && MicJob.usbDebuggingOn(this);
         Boolean wd = dev ? MicJob.wirelessDebuggingOn(this) : Boolean.FALSE;
         Boolean blocker = MicJob.autoBlockerOn(this);
+        String auto = ready ? "The app turns it on by itself while switching, then off again."
+                : "Needed for set-up.";
 
-        addRow(securityRows, !dev, "Developer options", dev ? "On" : "Off ✓", null, null);
-        addRow(securityRows, !usb, "USB debugging", usb ? "On" : "Off ✓", null, null);
-        addRow(securityRows, Boolean.FALSE.equals(wd), "Wireless debugging",
-                wd == null ? "Unknown" : wd ? "On" : "Off ✓", null, null);
-        addRow(securityRows, Boolean.TRUE.equals(blocker), "Auto Blocker",
-                blocker == null ? "Can’t be read by apps. Tap Open to check." : blocker ? "On ✓" : "Off",
-                Boolean.TRUE.equals(blocker) ? null : "Open", this::openAutoBlocker);
+        addSwitchRow("Wi-Fi", wifi ? "ON" : "OFF", wifi,
+                "Needed only at the moment you switch the mic.",
+                wifi ? null : "Open", () -> startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
+        addSwitchRow("Auto Blocker", blocker == null ? "?" : blocker ? "ON" : "OFF", Boolean.TRUE.equals(blocker),
+                blocker == null ? "This phone doesn’t let apps read it. Tap Open to check. It must be OFF to switch."
+                        : blocker ? "It blocks switching. Turn it OFF before you switch the mic."
+                        : "Switching can work. You can turn it back ON when you’re done.",
+                "Open", this::openAutoBlocker);
+        addSwitchRow("Developer options", dev ? "ON" : "OFF", dev, auto, null, null);
+        addSwitchRow("Wireless debugging", wd == null ? "?" : wd ? "ON" : "OFF", Boolean.TRUE.equals(wd),
+                auto, null, null);
+        addSwitchRow("USB debugging", usb ? "ON" : "OFF", usb, "Not needed by Phone Mic.", null, null);
+        boolean paired = MicJob.isPaired(this);
+        addSwitchRow("Phone Mic pairing", paired ? "DONE" : "NOT YET", paired,
+                paired ? "Paired with Wireless debugging. Needed only once." : "Do the set-up steps above.",
+                null, null);
+    }
+
+    /** One row: a label pill ("ON" filled, "OFF" outlined), the name, a short note, and maybe a button. */
+    private void addSwitchRow(String title, String label, boolean on, String note, String buttonText,
+                              Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(10), 0, dp(10));
+
+        int blue = ContextCompat.getColor(this, R.color.ng_blue);
+        int grey = ContextCompat.getColor(this, R.color.ng_grey);
+        TextView pill = new TextView(this);
+        pill.setText(label);
+        pill.setGravity(Gravity.CENTER);
+        pill.setTextSize(12);
+        pill.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        pill.setTextColor(on ? Color.WHITE : grey);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(12));
+        if (on) bg.setColor(blue);
+        else bg.setStroke(dp(2), grey);
+        pill.setBackground(bg);
+        pill.setPadding(dp(6), dp(4), dp(6), dp(4));
+        pill.setMinWidth(dp(54));
+        row.addView(pill);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(12), 0, dp(8), 0);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
+        TextView d = new TextView(this);
+        d.setText(note);
+        d.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+        texts.addView(t);
+        texts.addView(d);
+        row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (buttonText != null) {
+            MaterialButton b = new MaterialButton(this, null,
+                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            b.setText(buttonText);
+            b.setOnClickListener(v -> action.run());
+            row.addView(b);
+        }
+        securityRows.addView(row);
+    }
+
+    /** Developer options + Wireless debugging on, so a new version can be installed from the PC over Wi-Fi. */
+    private void switchDebuggingOnForUpdate() {
+        if (!MicJob.canToggleDebugging(this)) {
+            toast("Finish the set-up steps first. After that the app can turn debugging on by itself.");
+            selectTab(TAB_SETUP);
+            return;
+        }
+        if (!MicJob.onWifi(this)) {
+            toast("Connect to Wi-Fi first.");
+            return;
+        }
+        boolean ok = MicJob.enableWirelessDebugging(this);
+        refreshAll();
+        toast(ok ? "Wireless debugging is ON. It stays on until you switch the mic or tap “Switch all debugging off”."
+                : "Couldn’t turn it on. Check that Auto Blocker is off.");
     }
 
     private void switchAllDebuggingOff() {

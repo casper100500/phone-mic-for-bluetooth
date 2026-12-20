@@ -56,6 +56,13 @@ public final class MicJob {
 
     private static void saveLast(Context c, String state) {
         prefs(c).edit().putString(KEY_LAST, state).putInt(KEY_BOOT, bootCount(c)).apply();
+        BootReceiver.cancelReminder(c);
+    }
+
+    /** The phone mic was forced on, and the phone has restarted since (Android forgets it). */
+    public static boolean wasOnBeforeRestart(Context c) {
+        return "on".equals(prefs(c).getString(KEY_LAST, ""))
+                && prefs(c).getInt(KEY_BOOT, -1) != bootCount(c);
     }
 
     public static void forgetLastState(Context c) {

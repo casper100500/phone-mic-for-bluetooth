@@ -1,9 +1,13 @@
 """Turns design/status-picture-source.jpg into the Status-tab picture layers.
 
-  il_person.png       the person, background cut out
-  il_headset_on.png   the headphones recoloured blue  (shown when the headset mic is in use)
-  il_phone_on.png     the phone recoloured green      (shown when the phone mic is in use)
-  il_headset_waves.xml / il_phone_waves.xml   sound waves, tinted in code
+  il_person.png       the person, background cut out, boom mic erased
+  il_headset_on.png   the headphones recoloured blue  (shown in both modes: sound always plays there)
+  il_mic_on.png       the boom mic, blue              (shown in both modes)
+  il_mic_off.png      the boom mic, original grey     (shown while checking / not checked yet)
+  il_bt_sign.xml      white Bluetooth sign drawn on the ear cup, shown in both modes
+  il_mic_glow.xml     green glow on the boom mic, pulses when the headset mic is in use
+  il_mic_cross.xml    red cross over the boom mic, shown when the phone mic is in use
+  il_phone_glow.xml   green glow at the bottom of the phone (its mic), pulses when the phone mic is in use
 
 Run:  uv run --with pillow --with numpy python design/make_status_picture.py
 """
@@ -14,8 +18,8 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, '..', 'android-app', 'app', 'src', 'main', 'res')
 CROP = (232, 120, 912, 720)          # left, top, right, bottom in the source picture
-BLUE, GREEN = (0x1E, 0x6F, 0xD9), (0x1E, 0x9E, 0x5A)
-MOUTH, CAPSULE = (600, 392), (562, 404)   # source-picture coordinates
+BLUE = (0x1E, 0x6F, 0xD9)
+MOUTH, CAPSULE, CUP, PHONE_MIC = (600, 392), (566, 405), (450, 320), (762, 548)   # source-picture coordinates
 
 src = Image.open(os.path.join(HERE, 'status-picture-source.jpg')).convert('RGB')
 
@@ -27,7 +31,26 @@ for corner in [(0, 0), (src.width - 1, 0), (0, src.height - 1), (src.width - 1, 
 m = np.array(marked)
 alpha = np.where((m[..., 0] == 255) & (m[..., 1] == 0) & (m[..., 2] == 255), 0, 255).astype(np.uint8)
 a = Image.fromarray(alpha).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.9))
-person = src.convert('RGBA'); person.putalpha(a)
+
+# --- 1b. the boom mic: grey pixels lying on the skin between the ear cup and the mouth
+_rgb = np.array(src).astype(np.int16)
+_sat = _rgb.max(axis=2) - _rgb.min(axis=2)
+_ys, _xs = np.mgrid[0:src.height, 0:src.width]
+mic = (_sat < 50) & (_xs >= 499) & (_xs <= 584) & (_ys >= 364) & (_ys <= 420)
+mic_wide = np.array(Image.fromarray((mic * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
+
+# erase it from the base picture: fill inwards from the surrounding skin
+base = np.array(src).astype(np.float32)
+todo = mic_wide.copy()
+while todo.any():
+    known = ~todo
+    acc = np.zeros_like(base); cnt = np.zeros(todo.shape, np.float32)
+    for dy, dx in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        k = np.roll(known, (dy, dx), (0, 1)); acc += np.roll(base, (dy, dx), (0, 1)) * k[..., None]; cnt += k
+    ready = todo & (cnt > 0)
+    base[ready] = acc[ready] / cnt[ready][:, None]
+    todo &= ~ready
+person = Image.fromarray(base.astype(np.uint8)).convert('RGBA'); person.putalpha(a)
 
 # --- 2. find the cool-grey parts (headphones, phone) and recolour them
 rgb = np.array(src).astype(np.float32)
@@ -36,8 +59,7 @@ lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
 slate = (b - r >= 6) & (lum > 0.25) & (lum < 0.85) & (alpha > 0)
 ys, xs = np.mgrid[0:src.height, 0:src.width]
 
-def recolour(region, colour):
-    mask = slate & region
+def recolour(mask, colour):
     soft = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.0))
     c = np.array(colour, dtype=np.float32)
     t = np.clip(lum / 0.66, 0, 1)[..., None]                      # darker greys -> darker colour
@@ -47,28 +69,18 @@ def recolour(region, colour):
     out[al == 0] = 0                                              # keeps the PNG small
     return Image.fromarray(np.dstack([out, al]).astype(np.uint8), 'RGBA')
 
-headset = recolour((xs < 705) & (ys < 440), BLUE)
-phone = recolour((xs > 715) & (ys > 350) & (ys < 580), GREEN)
+headset = recolour(slate & (xs < 705) & (ys < 440) & ~mic_wide, BLUE)
+mic_layer = recolour(mic, BLUE)
+_al = np.minimum((mic_wide * 255).astype(np.uint8), np.array(a))   # the original mic, exactly as drawn
+_px = np.array(src); _px[_al == 0] = 0                           # keeps the PNG small
+mic_grey = Image.fromarray(np.dstack([_px, _al]), 'RGBA')
 
 out_dir = os.path.join(RES, 'drawable-nodpi'); os.makedirs(out_dir, exist_ok=True)
-for name, im in [('il_person', person), ('il_headset_on', headset), ('il_phone_on', phone)]:
+for name, im in [('il_person', person), ('il_headset_on', headset), ('il_mic_on', mic_layer), ('il_mic_off', mic_grey)]:
     im.crop(CROP).save(os.path.join(out_dir, name + '.png'), optimize=True)
 
 # --- 3. sound waves as vector layers in the same coordinates
 W, H = CROP[2] - CROP[0], CROP[3] - CROP[1]
-
-def arcs(center, direction_deg, radii, spread_deg):
-    cx, cy = center[0] - CROP[0], center[1] - CROP[1]
-    paths = []
-    for i, rad in enumerate(radii):
-        a0, a1 = math.radians(direction_deg - spread_deg), math.radians(direction_deg + spread_deg)
-        x0, y0 = cx + rad * math.cos(a0), cy + rad * math.sin(a0)
-        x1, y1 = cx + rad * math.cos(a1), cy + rad * math.sin(a1)
-        alpha_attr = '' if i == 0 else f' android:strokeAlpha="{1 - 0.25 * i:.2f}"'
-        paths.append(f'    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round"\n'
-                     f'        android:fillColor="#00000000"{alpha_attr}\n'
-                     f'        android:pathData="M{x0:.1f},{y0:.1f}A{rad},{rad} 0 0 1 {x1:.1f},{y1:.1f}" />')
-    return paths
 
 def vector(name, comment, paths):
     xml = (f'<!-- {comment} Generated by design/make_status_picture.py. -->\n'
@@ -77,8 +89,37 @@ def vector(name, comment, paths):
            f'    android:viewportWidth="{W}" android:viewportHeight="{H}">\n' + '\n'.join(paths) + '\n</vector>\n')
     open(os.path.join(RES, 'drawable', name + '.xml'), 'w', encoding='utf-8').write(xml)
 
-vector('il_phone_waves', 'Voice travelling from the mouth to the phone. Tinted in code.',
-       arcs(MOUTH, 14, [88, 114, 140], 20))
-vector('il_headset_waves', 'Voice picked up by the headphones\' boom mic. Tinted in code.',
-       arcs(CAPSULE, 120, [28, 46, 64], 32))
-print('ok', W, H)
+def circle(cx, cy, rad):
+    return f'M{cx - rad:.1f},{cy:.1f}a{rad},{rad} 0 1,0 {2 * rad},0a{rad},{rad} 0 1,0 {-2 * rad},0z'
+
+BT = ('M17.71,7.71L12,2h-1v7.59L6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 11,14.41V22h1l5.71,-5.71 -4.3,-4.29 4.3,-4.29z'
+      'M13,5.83l1.88,1.88L13,9.59V5.83zM14.88,16.29L13,18.17v-3.76l1.88,1.88z')
+
+# White Bluetooth sign straight on the blue ear cup. MainActivity fades it in and out.
+bx, by, k = CUP[0] - CROP[0], CUP[1] - CROP[1], 2.3
+vector('il_bt_sign', f'Bluetooth sign on the ear cup. Centre {bx},{by} of {W}x{H}.', [
+    f'    <group android:scaleX="{k}" android:scaleY="{k}" android:translateX="{bx - 12 * k:.1f}" android:translateY="{by - 12 * k:.1f}">\n'
+    f'        <path android:fillColor="#FFFFFFFF" android:pathData="{BT}" />\n'
+    f'    </group>'])
+
+# Green glow on the mic in use: the boom mic's capsule, or the bottom edge of the phone.
+# MainActivity pulses each one around its centre.
+def glow(name, what, centre, rad):
+    gx, gy = centre[0] - CROP[0], centre[1] - CROP[1]
+    vector(name, f'Glow on {what}. Centre {gx},{gy} of {W}x{H}.', [
+        f'    <path android:fillColor="#6646E08A" android:pathData="{circle(gx, gy, rad)}" />',
+        f'    <path android:fillColor="#FFB9FFD6" android:pathData="{circle(gx, gy, rad * 0.37)}" />',
+        f'    <path android:strokeColor="#FF46E08A" android:strokeWidth="6" android:fillColor="#00000000"\n'
+        f'        android:pathData="{circle(gx, gy, rad)}" />'])
+    print(name, gx, gy)
+
+glow('il_mic_glow', 'the boom mic', CAPSULE, 22)
+glow('il_phone_glow', "the phone's mic", PHONE_MIC, 30)
+# Red cross on the middle of the mic arm: in Phone mode the headphones' mic is not used.
+MIC_ARM = (524, 385)
+cx, cy, d = MIC_ARM[0] - CROP[0], MIC_ARM[1] - CROP[1], 19
+x_path = f'M{cx - d},{cy - d}L{cx + d},{cy + d}M{cx + d},{cy - d}L{cx - d},{cy + d}'
+vector('il_mic_cross', f'Red cross over the boom mic. Centre {cx},{cy} of {W}x{H}.', [
+    f'    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="15" android:strokeLineCap="round" android:pathData="{x_path}" />',
+    f'    <path android:strokeColor="#FFE53935" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="{x_path}" />'])
+print('sign', bx, by)
