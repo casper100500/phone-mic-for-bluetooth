@@ -24,10 +24,12 @@ In most apps, yes. A few need a second try.
 | <img src="docs/icons/duolingo.svg" width="18" alt=""> | Duolingo | ✅ Works |
 | | ChatGPT | ✅ Works |
 | <img src="docs/icons/claude.svg" width="18" alt=""> | Claude | 🔁 Try twice |
-| <img src="docs/icons/googlegemini.svg" width="18" alt=""> | Gemini | 🛠️ Fix coming |
+| <img src="docs/icons/googlegemini.svg" width="18" alt=""> | Gemini | ⚠️ Unreliable |
 
-**An app doesn't hear you?** Stop its microphone and start it again. If that
-doesn't help, switch to **Headphones** in the app.
+**An app doesn't hear you?** Close other voice apps (two open at once can
+confuse each other) and reopen that app. Gemini may need two or three restarts,
+and even then it is not guaranteed. The fallback is always the **Headphones**
+mode.
 
 Tested on a Samsung Galaxy S23 Ultra, December 2026.
 [Report another app](https://github.com/casper100500/phone-mic-for-bluetooth/issues).

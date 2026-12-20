@@ -299,10 +299,12 @@ public class MainActivity extends AppCompatActivity {
             {"Duolingo", "com.duolingo", "Works"},
             {"ChatGPT", "com.openai.chatgpt", "Works"},
             {"Claude", "com.anthropic.claude", "Try twice"},
-            {"Gemini", "com.google.android.apps.bard", "Fix coming"},
+            {"Gemini", "com.google.android.apps.bard", "Unreliable"},
     };
 
     /** Short list of tested apps, with each app's own icon when it is installed. */
+    private androidx.appcompat.app.AlertDialog appsDialog;
+
     private void showTestedApps() {
         float dp = getResources().getDisplayMetrics().density;
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
@@ -335,18 +337,26 @@ public class MainActivity extends AppCompatActivity {
             box.addView(row);
         }
         TextView tip = new TextView(this);
-        tip.setText("Doesn’t hear you? Restart the mic in that app, or switch to Headphones.");
+        tip.setText("Doesn’t hear you? Close other voice apps and reopen that one. "
+                + "Gemini may need 2–3 restarts.");
         tip.setTextSize(14);
         tip.setPadding(0, (int) (12 * dp), 0, (int) (8 * dp));
         box.addView(tip);
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(box);
-        new MaterialAlertDialogBuilder(this)
+        MaterialButton ok = new MaterialButton(this);
+        ok.setText("OK");
+        ok.setTextSize(16);
+        android.widget.LinearLayout.LayoutParams okSize =
+                new android.widget.LinearLayout.LayoutParams(-1, (int) (52 * dp));
+        okSize.setMargins(0, (int) (6 * dp), 0, (int) (16 * dp));
+        box.addView(ok, okSize);
+        if (appsDialog != null && appsDialog.isShowing()) return;
+        appsDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Tested apps")
                 .setView(scroll)
-                .setPositiveButton("OK", null)
-                .setNeutralButton("Report an app", (d, w) -> openLink(GITHUB_URL + "/issues"))
                 .show();
+        ok.setOnClickListener(v -> appsDialog.dismiss());
     }
 
     /**
@@ -550,6 +560,7 @@ public class MainActivity extends AppCompatActivity {
         noticeCard.setVisibility(View.GONE);
         checkButton.setEnabled(false);
         showMic(Mic.WORKING, "Switching…");
+        statusTitle.setText("Switching: can take up to 30 seconds");
         MicJob.run(this, command, new MicJob.Listener() {
             @Override
             public void onProgress(String message) {
@@ -565,6 +576,7 @@ public class MainActivity extends AppCompatActivity {
                     case OFF:
                         showMic(outcome == MicJob.Outcome.ON ? Mic.PHONE : Mic.HEADSET, "Switched ✓");
                         refreshAll();
+                        if (outcome == MicJob.Outcome.ON && !isFinishing()) showTestedApps();
                         break;
                     case AUTO_BLOCKER_ON:
                         showMic(before, "");
