@@ -120,7 +120,9 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         tabs = findViewById(R.id.tabs);
-        pages = new View[]{findViewById(R.id.pageStatus), findViewById(R.id.pageSetup)};
+        pages = new View[]{findViewById(R.id.pageStatus), findViewById(R.id.pageSetup),
+                findViewById(R.id.pageAbout)};
+        setupAbout();
 
         soundText = findViewById(R.id.soundText);
         statusTitle = findViewById(R.id.statusTitle);
@@ -156,6 +158,7 @@ public class MainActivity extends AppCompatActivity {
 
         tabs.addTab(tabs.newTab().setText("Status").setIcon(R.drawable.ic_mic));
         tabs.addTab(tabs.newTab().setText("Settings").setIcon(R.drawable.ic_setup));
+        tabs.addTab(tabs.newTab().setText("About").setIcon(R.drawable.ic_info));
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -249,6 +252,25 @@ public class MainActivity extends AppCompatActivity {
         refreshNotice();
         buildSetupSteps();
         buildSecurityRows();
+    }
+
+    private static final String GITHUB_URL = "https://github.com/casper100500/phone-mic";
+
+    /** About tab: version of the installed build and the project's GitHub page. */
+    private void setupAbout() {
+        ((TextView) findViewById(R.id.aboutVersion)).setText(
+                "Version " + BuildConfig.VERSION_NAME + " (build " + BuildConfig.VERSION_CODE + ")");
+        ((TextView) findViewById(R.id.aboutBuilt)).setText("Built " + BuildConfig.BUILD_TIME);
+        findViewById(R.id.aboutGithubButton).setOnClickListener(v -> openLink(GITHUB_URL));
+        findViewById(R.id.aboutIssueButton).setOnClickListener(v -> openLink(GITHUB_URL + "/issues"));
+    }
+
+    private void openLink(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "No browser found. Address: " + url, Toast.LENGTH_LONG).show();
+        }
     }
 
     private void selectTab(int index) {

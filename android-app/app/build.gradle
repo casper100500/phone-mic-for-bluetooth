@@ -2,6 +2,12 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing: reads android-app/keystore.properties (never committed).
+// Without that file the release build is simply left unsigned.
+def keystoreFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+
 android {
     namespace 'com.ngcasper.phonemic'
     compileSdk 36
@@ -10,12 +16,32 @@ android {
         applicationId 'com.ngcasper.phonemic'
         minSdk 31
         targetSdk 36
-        versionCode 11
-        versionName '2.8'
+        versionCode 12
+        versionName '2.9'
+        buildConfigField 'String', 'BUILD_TIME', "\"${new Date().format('d MMM yyyy, HH:mm')}\""
     }
 
     buildFeatures {
         buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['storePassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // No code shrinking: MicRouteMain is started by name through app_process.
+            minifyEnabled false
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
+        }
     }
 
     compileOptions {

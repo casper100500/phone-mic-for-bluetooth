@@ -12,3 +12,8 @@ local.properties
 
 # Phone diagnostics (contain device identifiers)
 adb-test/dumps/
+
+# Release signing (private)
+keystore.properties
+*.jks
+*.keystore
