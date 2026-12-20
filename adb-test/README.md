@@ -25,7 +25,7 @@ This time we *want* WhatsApp to send call sound to the buds.
 ## 3. Run the tests (PowerShell, in this folder)
 
 ```powershell
-cd D:\NG_Casper_AI_Space\Bluetooth_Mic\adb-test
+cd adb-test
 ```
 
 **Test 1: does ADB have the permission?**
