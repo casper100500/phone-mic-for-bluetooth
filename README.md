@@ -59,9 +59,11 @@ phone.
 
 ## Install
 
-Download the APK from the [Releases](../../releases) page, open it on the phone,
-and allow installing from this source when Android asks. Then open the app and
-follow the steps on the **Settings** tab.
+There is no packaged release yet. Build the APK from source (next section), or
+download the debug APK that the [Build app](../../actions/workflows/build.yml)
+workflow attaches to its latest run. Copy it to the phone, open it, and allow
+installing from this source when Android asks. Then open the app and follow the
+steps on the **Settings** tab.
 
 ## Build from source
 
