@@ -79,13 +79,30 @@ The app contains no ads, analytics or tracking.
   preference.
 - Wi-Fi is needed at the moment of switching.
 
+## Tested with
+
+Checked by hand on a Samsung Galaxy S23 Ultra with Galaxy Buds2, December 2026.
+Apps change with every update, so treat this as a snapshot.
+
+| App | Result |
+| --- | --- |
+| Telegram | Works |
+| Viber | Works |
+| ChatGPT (voice) | Works |
+| Claude (voice) | Works after a retry: the first time you start the microphone it does not record; stop it and start it again |
+| Gemini (voice) | Not working at the moment. It worked with an earlier version of this app |
+| WhatsApp | Not tested yet |
+
+If an app behaves differently for you, please
+[report it](https://github.com/casper100500/phone-mic-for-bluetooth/issues)
+with the app's name and your phone model.
+
 ## Install
 
-There is no packaged release yet. Build the APK from source (next section), or
-download the debug APK that the [Build app](../../actions/workflows/build.yml)
-workflow attaches to its latest run. Copy it to the phone, open it, and allow
-installing from this source when Android asks. Then open the app and follow the
-steps on the **Settings** tab.
+Download the latest `PhoneMicForBluetooth-<version>.apk` from the
+[Releases page](https://github.com/casper100500/phone-mic-for-bluetooth/releases/latest).
+Copy it to the phone, open it, and allow installing from this source when
+Android asks. Then open the app and follow the steps on the **Settings** tab.
 
 ## Build from source
 
