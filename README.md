@@ -7,6 +7,7 @@ headphones' microphone. No root, no PC, and no helper app needed.
 <p>
   <img src="docs/screenshots/status.png" width="270" alt="Status tab: the phone microphone is in use">
   <img src="docs/screenshots/settings.png" width="270" alt="Settings tab: set-up state and the phone switches the app depends on">
+  <img src="docs/screenshots/about.png" width="270" alt="About tab: version and project links">
 </p>
 
 ## Why
@@ -45,6 +46,20 @@ Phone Mic uses the last of these, on the phone itself:
 After the one-time pairing, every switch is a single tap. Wi-Fi must be connected
 at the moment you switch, because Wireless debugging needs it; nothing leaves the
 phone.
+
+## Permissions
+
+Android describes permissions in fixed, general words, which can sound more
+alarming than what the app does. Before each request the app explains it in
+plain language.
+
+| Android asks | What Phone Mic does with it |
+|---|---|
+| **Record audio** (microphone) | To show which microphone your calls use, the app opens the microphone for 1–3 seconds and reads which one Android picked. The sound is discarded: nothing is recorded, saved or sent. If you refuse, switching still works, but the Status picture cannot confirm the result. |
+| **Notifications** | A notification to type the pairing code into during set-up, and a reminder when a phone restart has reset the microphone choice. |
+| **Network / Wi-Fi** | Only to connect to the phone's own Wireless debugging service. The app has no server and sends no data off the phone. |
+
+The app contains no ads, analytics or tracking.
 
 ## Requirements
 

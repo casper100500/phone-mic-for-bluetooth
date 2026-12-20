@@ -175,7 +175,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        checkButton.setOnClickListener(v -> liveCheck());
+        checkButton.setOnClickListener(v -> liveCheck(true));
         optHeadset.setOnClickListener(v -> requestChange(false));
         optPhone.setOnClickListener(v -> requestChange(true));
 
@@ -287,13 +287,43 @@ public class MainActivity extends AppCompatActivity {
     // Status tab
     // =====================================================================================
 
+    private boolean micExplained;
+    private AlertDialog micDialog;
+
+    /**
+     * Android's own dialog only says "record audio", which sounds alarming. Say first, in plain
+     * words, what the microphone is opened for. Shown once by itself, and again whenever the
+     * user taps "Check again".
+     */
+    private void explainMicPermission(boolean userAsked) {
+        if (micDialog != null && micDialog.isShowing()) return;
+        if (micExplained && !userAsked) return;
+        micExplained = true;
+        micDialog = new MaterialAlertDialogBuilder(this)
+                .setIcon(R.drawable.ic_mic)
+                .setTitle("Why Phone Mic asks for the microphone")
+                .setMessage("To show which microphone your calls use, Phone Mic opens the microphone "
+                        + "for 1–3 seconds and looks at which one Android picked.\n\n"
+                        + "Nothing is recorded, saved or sent anywhere.\n\n"
+                        + "Next, Android will ask you to allow it. If you say no, switching still "
+                        + "works, but the Status picture can’t confirm the result.")
+                .setPositiveButton("Continue", (d, w) -> requestPermissions(
+                        new String[]{Manifest.permission.RECORD_AUDIO}, MIC_PERMISSION_CODE))
+                .setNegativeButton("Not now", null)
+                .show();
+    }
+
     private void liveCheck() {
+        liveCheck(false);
+    }
+
+    private void liveCheck(boolean userAsked) {
         if (busy) return;
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             showMic(Mic.UNKNOWN, "Allow the microphone so the app can test which mic calls use. "
                     + "Nothing is saved or sent.");
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_PERMISSION_CODE);
+            explainMicPermission(userAsked);
             return;
         }
         AudioManager am = getSystemService(AudioManager.class);
@@ -599,7 +629,15 @@ public class MainActivity extends AppCompatActivity {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !notifyAsked) {
             notifyAsked = true;
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_PERMISSION_CODE);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Why Phone Mic asks for notifications")
+                    .setMessage("Phone Mic uses a notification while you type the pairing code, and to "
+                            + "remind you when a phone restart has reset the microphone choice.\n\n"
+                            + "It sends no other notifications. Next, Android will ask you to allow it.")
+                    .setPositiveButton("Continue", (d, w) -> requestPermissions(
+                            new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_PERMISSION_CODE))
+                    .setNegativeButton("Not now", (d, w) -> notifyAsked = false)
+                    .show();
             return;
         }
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
