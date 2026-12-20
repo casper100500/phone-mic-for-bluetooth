@@ -69,6 +69,23 @@ After the one-time pairing, every switch is a single tap. Wi-Fi must be connecte
 at the moment you switch, because Wireless debugging needs it; nothing leaves the
 phone.
 
+### Why some apps behave differently
+
+Android has no single "microphone" setting. It keeps one per **recording mode**,
+and every app chooses its own mode:
+
+| Recording mode | Used by, for example |
+| --- | --- |
+| Normal recording | Telegram, Viber, ChatGPT, voice recorders |
+| Call | Phone and video calls |
+| Voice recognition | Claude, Gemini, dictation |
+| Video | Camera apps |
+
+Phone Mic switches all of these modes at once. It contains no code for any
+particular app. An app that also opens the headphones' call channel itself (as
+Claude and Gemini do) can get confused the first time, which is why it may need
+a second try.
+
 ## Permissions
 
 Android describes permissions in fixed, general words, which can sound more

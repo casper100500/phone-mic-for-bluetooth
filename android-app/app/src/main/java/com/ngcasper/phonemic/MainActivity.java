@@ -312,14 +312,14 @@ public class MainActivity extends AppCompatActivity {
         for (String[] app : TESTED_APPS) {
             android.widget.LinearLayout row = new android.widget.LinearLayout(this);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(0, (int) (7 * dp), 0, (int) (7 * dp));
+            row.setPadding(0, (int) (3 * dp), 0, (int) (3 * dp));
             android.widget.ImageView icon = new android.widget.ImageView(this);
             try {
                 icon.setImageDrawable(getPackageManager().getApplicationIcon(app[1]));
             } catch (Exception notInstalled) {
                 icon.setImageResource(R.drawable.ic_mic);
             }
-            int size = (int) (32 * dp);
+            int size = (int) (30 * dp);
             row.addView(icon, new android.widget.LinearLayout.LayoutParams(size, size));
             TextView name = new TextView(this);
             name.setText(app[0]);
@@ -335,14 +335,15 @@ public class MainActivity extends AppCompatActivity {
             box.addView(row);
         }
         TextView tip = new TextView(this);
-        tip.setText("An app doesn’t hear you? Stop its microphone and start it again. "
-                + "If that doesn’t help, switch to Headphones.");
+        tip.setText("Doesn’t hear you? Restart the mic in that app, or switch to Headphones.");
         tip.setTextSize(14);
-        tip.setPadding(0, (int) (12 * dp), 0, 0);
+        tip.setPadding(0, (int) (12 * dp), 0, (int) (8 * dp));
         box.addView(tip);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
         new MaterialAlertDialogBuilder(this)
                 .setTitle("Tested apps")
-                .setView(box)
+                .setView(scroll)
                 .setPositiveButton("OK", null)
                 .setNeutralButton("Report an app", (d, w) -> openLink(GITHUB_URL + "/issues"))
                 .show();
