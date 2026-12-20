@@ -14,30 +14,23 @@ headphones' microphone. No root, no PC, and no helper app needed.
 
 ## Does it work in my app?
 
-In most apps, yes. But every app decides for itself how it uses the microphone,
-so a few need an extra step, and some ignore the switch.
+In most apps, yes. A few need a second try.
 
-| App | Result |
-| --- | --- |
-| Telegram | ✅ Works |
-| Viber | ✅ Works |
-| ChatGPT (voice) | ✅ Works |
-| Claude (voice) | 🔁 Works on the second try |
-| Gemini (voice) | ❌ Not working yet |
-| WhatsApp and others | ❔ Not tested yet |
+| | App | Result |
+| :-: | --- | --- |
+| <img src="docs/icons/telegram.svg" width="18" alt=""> | Telegram | ✅ Works |
+| <img src="docs/icons/viber.svg" width="18" alt=""> | Viber | ✅ Works |
+| <img src="docs/icons/whatsapp.svg" width="18" alt=""> | WhatsApp | ✅ Works |
+| <img src="docs/icons/duolingo.svg" width="18" alt=""> | Duolingo | ✅ Works |
+| | ChatGPT | ✅ Works |
+| <img src="docs/icons/claude.svg" width="18" alt=""> | Claude | 🔁 Try twice |
+| <img src="docs/icons/googlegemini.svg" width="18" alt=""> | Gemini | 🛠️ Fix coming |
 
-**If an app doesn't hear you, don't give up:**
+**An app doesn't hear you?** Stop its microphone and start it again. If that
+doesn't help, switch to **Headphones** in the app.
 
-1. Stop the microphone in that app and start it again.
-2. Close that app completely and open it again.
-3. Still nothing? Tap **Headphones** in Phone Mic for Bluetooth and use the
-   headphones' microphone for that app.
-
-Tested by hand on a Samsung Galaxy S23 Ultra with Galaxy Buds2 in December 2026.
-App updates can change the result. If an app behaves differently for you, please
-[tell me](https://github.com/casper100500/phone-mic-for-bluetooth/issues) the
-app's name and your phone model. The same list is inside the app, on the Status
-tab.
+Tested on a Samsung Galaxy S23 Ultra, December 2026.
+[Report another app](https://github.com/casper100500/phone-mic-for-bluetooth/issues).
 
 ## Why
 
@@ -136,6 +129,9 @@ You need JDK 17 or newer and the Android SDK (Android Studio provides both).
 - [libadb-android](https://github.com/MuntashirAkon/libadb-android) by Muntashir
   Al-Islam, the ADB client library, used under the Apache-2.0 licence.
 - The Status picture is based on an AI-generated illustration.
+- App icons in the table come from [Simple Icons](https://simpleicons.org).
+  The names and logos belong to their owners; this project is not affiliated
+  with them.
 
 ## Licence
 

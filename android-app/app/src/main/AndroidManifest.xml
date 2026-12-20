@@ -32,6 +32,14 @@
         <intent>
             <action android:name="com.samsung.android.rampart.action.MAIN_SETTING_ACTIVITY" />
         </intent>
+        <!-- Only to show these apps' icons in the "Tested apps" list -->
+        <package android:name="org.telegram.messenger" />
+        <package android:name="com.viber.voip" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.duolingo" />
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.google.android.apps.bard" />
     </queries>
 
     <application

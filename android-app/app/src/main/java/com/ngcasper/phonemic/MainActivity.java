@@ -291,25 +291,58 @@ public class MainActivity extends AppCompatActivity {
     private boolean micExplained;
     private AlertDialog micDialog;
 
-    /** Which apps the phone mic was tried in, and what to do when one doesn't hear you. */
+    /** Apps the phone mic was tried in: {name, package, result}. */
+    private static final String[][] TESTED_APPS = {
+            {"Telegram", "org.telegram.messenger", "Works"},
+            {"Viber", "com.viber.voip", "Works"},
+            {"WhatsApp", "com.whatsapp", "Works"},
+            {"Duolingo", "com.duolingo", "Works"},
+            {"ChatGPT", "com.openai.chatgpt", "Works"},
+            {"Claude", "com.anthropic.claude", "Try twice"},
+            {"Gemini", "com.google.android.apps.bard", "Fix coming"},
+    };
+
+    /** Short list of tested apps, with each app's own icon when it is installed. */
     private void showTestedApps() {
+        float dp = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (24 * dp);
+        box.setPadding(pad, (int) (12 * dp), pad, 0);
+        for (String[] app : TESTED_APPS) {
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(0, (int) (7 * dp), 0, (int) (7 * dp));
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            try {
+                icon.setImageDrawable(getPackageManager().getApplicationIcon(app[1]));
+            } catch (Exception notInstalled) {
+                icon.setImageResource(R.drawable.ic_mic);
+            }
+            int size = (int) (32 * dp);
+            row.addView(icon, new android.widget.LinearLayout.LayoutParams(size, size));
+            TextView name = new TextView(this);
+            name.setText(app[0]);
+            name.setTextSize(17);
+            name.setPadding((int) (14 * dp), 0, 0, 0);
+            row.addView(name, new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
+            boolean ok = "Works".equals(app[2]);
+            TextView result = new TextView(this);
+            result.setText(ok ? "✓ Works" : app[2]);
+            result.setTextSize(15);
+            result.setTextColor(ok ? 0xFF2EAD5F : 0xFFE39A2D);
+            row.addView(result);
+            box.addView(row);
+        }
+        TextView tip = new TextView(this);
+        tip.setText("An app doesn’t hear you? Stop its microphone and start it again. "
+                + "If that doesn’t help, switch to Headphones.");
+        tip.setTextSize(14);
+        tip.setPadding(0, (int) (12 * dp), 0, 0);
+        box.addView(tip);
         new MaterialAlertDialogBuilder(this)
-                .setIcon(R.drawable.ic_mic)
-                .setTitle("Where the phone mic works")
-                .setMessage("It works in most apps, but not in all of them. Each app decides for "
-                        + "itself how it uses the microphone, and app updates can change that.\n\n"
-                        + "Tested on a Samsung Galaxy S23 Ultra:\n\n"
-                        + "✓  Telegram\n"
-                        + "✓  Viber\n"
-                        + "✓  ChatGPT voice\n"
-                        + "↻  Claude voice: works on the second try\n"
-                        + "✗  Gemini voice: not working yet\n"
-                        + "?  WhatsApp and others: not tested yet\n\n"
-                        + "If an app doesn’t hear you, don’t give up:\n\n"
-                        + "1. Stop the microphone in that app and start it again.\n"
-                        + "2. Close that app completely and open it again.\n"
-                        + "3. Still nothing? Tap “Headphones” here and use the headphones’ "
-                        + "microphone for that app.")
+                .setTitle("Tested apps")
+                .setView(box)
                 .setPositiveButton("OK", null)
                 .setNeutralButton("Report an app", (d, w) -> openLink(GITHUB_URL + "/issues"))
                 .show();
