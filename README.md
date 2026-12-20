@@ -12,6 +12,33 @@ headphones' microphone. No root, no PC, and no helper app needed.
   <img src="docs/screenshots/about.png" width="270" alt="About tab: version and project links">
 </p>
 
+## Does it work in my app?
+
+In most apps, yes. But every app decides for itself how it uses the microphone,
+so a few need an extra step, and some ignore the switch.
+
+| App | Result |
+| --- | --- |
+| Telegram | ✅ Works |
+| Viber | ✅ Works |
+| ChatGPT (voice) | ✅ Works |
+| Claude (voice) | 🔁 Works on the second try |
+| Gemini (voice) | ❌ Not working yet |
+| WhatsApp and others | ❔ Not tested yet |
+
+**If an app doesn't hear you, don't give up:**
+
+1. Stop the microphone in that app and start it again.
+2. Close that app completely and open it again.
+3. Still nothing? Tap **Headphones** in Phone Mic for Bluetooth and use the
+   headphones' microphone for that app.
+
+Tested by hand on a Samsung Galaxy S23 Ultra with Galaxy Buds2 in December 2026.
+App updates can change the result. If an app behaves differently for you, please
+[tell me](https://github.com/casper100500/phone-mic-for-bluetooth/issues) the
+app's name and your phone model. The same list is inside the app, on the Status
+tab.
+
 ## Why
 
 Bluetooth headphone microphones are often poor: the other side hears you muffled,
@@ -78,24 +105,6 @@ The app contains no ads, analytics or tracking.
 - It is "best effort": an app that picks its microphone itself can ignore the
   preference.
 - Wi-Fi is needed at the moment of switching.
-
-## Tested with
-
-Checked by hand on a Samsung Galaxy S23 Ultra with Galaxy Buds2, December 2026.
-Apps change with every update, so treat this as a snapshot.
-
-| App | Result |
-| --- | --- |
-| Telegram | Works |
-| Viber | Works |
-| ChatGPT (voice) | Works |
-| Claude (voice) | Works after a retry: the first time you start the microphone it does not record; stop it and start it again |
-| Gemini (voice) | Not working at the moment. It worked with an earlier version of this app |
-| WhatsApp | Not tested yet |
-
-If an app behaves differently for you, please
-[report it](https://github.com/casper100500/phone-mic-for-bluetooth/issues)
-with the app's name and your phone model.
 
 ## Install
 

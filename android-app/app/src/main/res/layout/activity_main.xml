@@ -302,6 +302,17 @@
                     android:text="Check again"
                     app:icon="@drawable/ic_refresh" />
 
+                <!-- Only shown while the phone mic is on -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/appsButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Works in Telegram, Viber, ChatGPT and more, but not in every app. Tap for the list and tips"
+                    android:textAllCaps="false"
+                    android:visibility="gone" />
+
                 <!-- Only shown when something needs doing (setup, Wi-Fi, Auto Blocker, error) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/noticeCard"

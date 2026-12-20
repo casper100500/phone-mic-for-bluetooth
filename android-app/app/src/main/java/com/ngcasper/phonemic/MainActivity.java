@@ -176,6 +176,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         checkButton.setOnClickListener(v -> liveCheck(true));
+        findViewById(R.id.appsButton).setOnClickListener(v -> showTestedApps());
         optHeadset.setOnClickListener(v -> requestChange(false));
         optPhone.setOnClickListener(v -> requestChange(true));
 
@@ -290,6 +291,30 @@ public class MainActivity extends AppCompatActivity {
     private boolean micExplained;
     private AlertDialog micDialog;
 
+    /** Which apps the phone mic was tried in, and what to do when one doesn't hear you. */
+    private void showTestedApps() {
+        new MaterialAlertDialogBuilder(this)
+                .setIcon(R.drawable.ic_mic)
+                .setTitle("Where the phone mic works")
+                .setMessage("It works in most apps, but not in all of them. Each app decides for "
+                        + "itself how it uses the microphone, and app updates can change that.\n\n"
+                        + "Tested on a Samsung Galaxy S23 Ultra:\n\n"
+                        + "✓  Telegram\n"
+                        + "✓  Viber\n"
+                        + "✓  ChatGPT voice\n"
+                        + "↻  Claude voice: works on the second try\n"
+                        + "✗  Gemini voice: not working yet\n"
+                        + "?  WhatsApp and others: not tested yet\n\n"
+                        + "If an app doesn’t hear you, don’t give up:\n\n"
+                        + "1. Stop the microphone in that app and start it again.\n"
+                        + "2. Close that app completely and open it again.\n"
+                        + "3. Still nothing? Tap “Headphones” here and use the headphones’ "
+                        + "microphone for that app.")
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Report an app", (d, w) -> openLink(GITHUB_URL + "/issues"))
+                .show();
+    }
+
     /**
      * Android's own dialog only says "record audio", which sounds alarming. Say first, in plain
      * words, what the microphone is opened for. Shown once by itself, and again whenever the
@@ -386,6 +411,7 @@ public class MainActivity extends AppCompatActivity {
         ilMic.setVisibility(known ? View.VISIBLE : View.INVISIBLE);
         findViewById(R.id.ilMicOff).setVisibility(known ? View.INVISIBLE : View.VISIBLE);
         findViewById(R.id.ilMicCross).setVisibility(m == Mic.PHONE ? View.VISIBLE : View.INVISIBLE);
+        findViewById(R.id.appsButton).setVisibility(m == Mic.PHONE ? View.VISIBLE : View.GONE);
         animatePicture(m);
 
         switch (m) {
