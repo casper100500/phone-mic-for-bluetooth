@@ -2,6 +2,15 @@ package com.ngcasper.phonemic;
 
 import android.Manifest;
 import android.content.Intent;
+import android.database.ContentObserver;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.widget.EditText;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -16,12 +25,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
 public class MainActivity extends AppCompatActivity {
@@ -69,6 +80,37 @@ public class MainActivity extends AppCompatActivity {
     private boolean autoChecked;
     private boolean busy;
     private boolean notifyAsked;
+
+    // In-app pairing code box
+    private AlertDialog pairDialog;
+    private TextView pairStatus;
+    private EditText pairInput;
+
+    // Live refresh: redraw the ticks as soon as a setting or Wi-Fi changes.
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable refreshSoon = this::refreshAll;
+    private final ContentObserver settingsObserver = new ContentObserver(mainHandler) {
+        @Override
+        public void onChange(boolean selfChange) {
+            scheduleRefresh();
+        }
+    };
+    private final ConnectivityManager.NetworkCallback wifiCallback = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onAvailable(Network network) {
+            scheduleRefresh();
+        }
+
+        @Override
+        public void onLost(Network network) {
+            scheduleRefresh();
+        }
+
+        @Override
+        public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+            scheduleRefresh();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +167,10 @@ public class MainActivity extends AppCompatActivity {
         optPhone.setOnClickListener(v -> requestChange(true));
 
         findViewById(R.id.debugOffButton).setOnClickListener(v -> switchAllDebuggingOff());
+        findViewById(R.id.setupRefreshButton).setOnClickListener(v -> {
+            refreshAll();
+            toast("Checked again ✓");
+        });
         findViewById(R.id.redoSetupButton).setOnClickListener(v -> {
             MicJob.setPaired(this, false);
             refreshAll();
@@ -136,9 +182,50 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        PairingService.setListener(this::onPairingState);
+        android.content.ContentResolver cr = getContentResolver();
+        cr.registerContentObserver(Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+                false, settingsObserver);
+        cr.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, settingsObserver);
+        cr.registerContentObserver(Settings.Global.getUriFor("adb_wifi_enabled"), false, settingsObserver);
+        cr.registerContentObserver(Settings.Secure.getUriFor("rampart_main_switch_enabled"), false, settingsObserver);
+        try {
+            getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(wifiCallback, mainHandler);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        PairingService.setListener(null);
+        getContentResolver().unregisterContentObserver(settingsObserver);
+        try {
+            getSystemService(ConnectivityManager.class).unregisterNetworkCallback(wifiCallback);
+        } catch (Exception ignored) {
+        }
+        mainHandler.removeCallbacks(refreshSoon);
+        super.onStop();
+    }
+
+    /** The pull-down panel or a split-screen window doesn't pause the app, so also re-check on focus. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) scheduleRefresh();
+    }
+
+    private void scheduleRefresh() {
+        mainHandler.removeCallbacks(refreshSoon);
+        mainHandler.postDelayed(refreshSoon, 300);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         refreshAll();
+        if (PairingService.isActive() && !MicJob.isPaired(this)) showPairDialog();
         if (!autoChecked) {
             autoChecked = true;
             liveCheck();
@@ -227,14 +314,13 @@ public class MainActivity extends AppCompatActivity {
         styleOption(optHeadset, headsetCircle, m == Mic.HEADSET, R.color.ng_blue);
         styleOption(optPhone, phoneCircle, m == Mic.PHONE, R.color.ng_green);
 
-        // The picture: the mic in use lights up, the other one stays grey.
-        int grey = ContextCompat.getColor(this, R.color.il_idle);
+        // The picture: the mic in use lights up (blue headphones or green phone), the other stays grey.
         int blue = ContextCompat.getColor(this, R.color.ng_blue);
         int green = ContextCompat.getColor(this, R.color.ng_green);
-        ilHeadsetMic.setImageTintList(ColorStateList.valueOf(m == Mic.HEADSET ? blue : grey));
+        ilHeadsetMic.setVisibility(m == Mic.HEADSET ? View.VISIBLE : View.INVISIBLE);
         ilHeadsetWaves.setImageTintList(ColorStateList.valueOf(blue));
         ilHeadsetWaves.setVisibility(m == Mic.HEADSET ? View.VISIBLE : View.INVISIBLE);
-        ilPhone.setImageTintList(ColorStateList.valueOf(m == Mic.PHONE ? green : grey));
+        ilPhone.setVisibility(m == Mic.PHONE ? View.VISIBLE : View.INVISIBLE);
         ilPhoneWaves.setImageTintList(ColorStateList.valueOf(green));
         ilPhoneWaves.setVisibility(m == Mic.PHONE ? View.VISIBLE : View.INVISIBLE);
 
@@ -466,9 +552,128 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         startForegroundService(new Intent(this, PairingService.class).setAction(PairingService.ACTION_START));
-        openWirelessDebugging();
-        toast("Tap the words “Wireless debugging” → “Pair device with pairing code”. "
-                + "Then type the code into the Phone Mic notification.");
+        // Settings opens next to Phone Mic (split screen), so the code can be typed in our own box
+        // while Android's pairing box stays open. Phones without split screen just open Settings.
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                    .putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
+                    .addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+        } catch (Exception e) {
+            openWirelessDebugging();
+        }
+        showPairDialog();
+        toast("In Settings tap “Wireless debugging” → “Pair device with pairing code”. "
+                + "Then type the code into the Phone Mic box.");
+    }
+
+    // ---------- In-app pairing code box ----------
+
+    private void showPairDialog() {
+        if (pairDialog != null && pairDialog.isShowing()) {
+            onPairingState(PairingService.state());
+            return;
+        }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(8), dp(24), 0);
+
+        pairStatus = new TextView(this);
+        pairStatus.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        box.addView(pairStatus);
+
+        pairInput = new EditText(this);
+        pairInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        pairInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        pairInput.setHint("6-digit code");
+        pairInput.setGravity(Gravity.CENTER);
+        pairInput.setTextSize(28);
+        pairInput.setLetterSpacing(0.3f);
+        pairInput.setSingleLine(true);
+        pairInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        pairInput.setOnEditorActionListener((v, id, ev) -> {
+            submitPairCode();
+            return true;
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(12);
+        box.addView(pairInput, lp);
+
+        pairDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Enter pairing code")
+                .setView(box)
+                .setCancelable(false)
+                .setPositiveButton("Pair", null)
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Hide", null)
+                .create();
+        pairDialog.setOnShowListener(d -> {
+            pairDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> submitPairCode());
+            pairDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+                startService(new Intent(this, PairingService.class).setAction(PairingService.ACTION_STOP));
+                pairDialog.dismiss();
+            });
+            // "Hide": close the box but keep pairing running (the notification still works).
+            pairDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> pairDialog.dismiss());
+            onPairingState(PairingService.state());
+        });
+        pairDialog.show();
+    }
+
+    private void submitPairCode() {
+        String code = pairInput.getText().toString().trim();
+        if (code.length() != 6) {
+            pairStatus.setText("The code has 6 digits. It’s shown in Settings under “Wi‑Fi pairing code”.");
+            return;
+        }
+        startService(new Intent(this, PairingService.class).setAction(PairingService.ACTION_CODE)
+                .putExtra(PairingService.EXTRA_CODE, code));
+        if (PairingService.state() != PairingService.State.READY) {
+            pairStatus.setText("Code saved. It will be used as soon as Android’s pairing box is open.");
+        }
+    }
+
+    private void onPairingState(PairingService.State s) {
+        if (pairDialog == null || !pairDialog.isShowing()) {
+            if (s == PairingService.State.DONE || s == PairingService.State.NEEDS_FINISH) refreshAll();
+            return;
+        }
+        android.widget.Button pair = pairDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        pair.setEnabled(s != PairingService.State.PAIRING);
+        pairInput.setEnabled(s != PairingService.State.PAIRING);
+        switch (s) {
+            case SEARCHING:
+                pairStatus.setText("In Settings, tap “Wireless debugging” → “Pair device with pairing code”. "
+                        + "Keep that box open and type its 6-digit code here.");
+                break;
+            case READY:
+                pairStatus.setText("Pairing box found ✓  Type the 6-digit “Wi‑Fi pairing code” shown in Settings.");
+                pairInput.requestFocus();
+                break;
+            case PAIRING:
+                pairStatus.setText("Pairing… please wait.");
+                break;
+            case FAILED:
+                pairStatus.setText("Code not accepted. Check the code in Settings and try again.");
+                pairInput.selectAll();
+                break;
+            case DONE:
+            case NEEDS_FINISH:
+                pairStatus.setText(s == PairingService.State.DONE ? "Setup complete ✓"
+                        : "Paired ✓  One more step: tap “Finish” in step 6.");
+                pairInput.setEnabled(false);
+                pair.setEnabled(false);
+                mainHandler.postDelayed(() -> {
+                    if (pairDialog != null) pairDialog.dismiss();
+                    refreshAll();
+                }, 1500);
+                break;
+            case STOPPED:
+                pairDialog.dismiss();
+                refreshAll();
+                break;
+        }
     }
 
     /** Opens Developer options scrolled to (and highlighting) the Wireless debugging row. */

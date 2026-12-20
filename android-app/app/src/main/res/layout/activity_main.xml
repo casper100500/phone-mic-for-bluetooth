@@ -79,7 +79,7 @@
                 <FrameLayout
                     android:id="@+id/picture"
                     android:layout_width="228dp"
-                    android:layout_height="190dp">
+                    android:layout_height="201dp">
 
                     <ImageView
                         android:layout_width="match_parent"
@@ -100,7 +100,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="@null"
-                        android:src="@drawable/il_headset_mic" />
+                        android:src="@drawable/il_headset_on"
+                        android:visibility="invisible" />
 
                     <ImageView
                         android:id="@+id/ilPhoneWaves"
@@ -115,13 +116,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="@null"
-                        android:src="@drawable/il_phone" />
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@null"
-                        android:src="@drawable/il_phone_glyph" />
+                        android:src="@drawable/il_phone_on"
+                        android:visibility="invisible" />
                 </FrameLayout>
 
                 <TextView
@@ -336,11 +332,28 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <TextView
-                    android:id="@+id/setupIntro"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/setupIntro"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/setupRefreshButton"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="Refresh"
+                        app:icon="@drawable/ic_refresh" />
+                </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
                     style="?attr/materialCardViewFilledStyle"
@@ -439,7 +452,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="④ Keep that box open. Swipe down from the top of the screen. You’ll see this Phone Mic notification:"
+                            android:text="④ Keep that box open. Phone Mic shows its own “Enter pairing code” box next to Settings (split screen). Type the 6 digits there and tap Pair. Done!\n\nNo Phone Mic box on screen? Then swipe down from the top of the screen instead. You’ll see this Phone Mic notification:"
                             android:textAppearance="?attr/textAppearanceBodyMedium" />
 
                         <!-- Picture of our notification -->

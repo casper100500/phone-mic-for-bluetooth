@@ -21,13 +21,16 @@ import io.github.muntashirakon.adb.android.AdbMdns;
 /**
  * One-time pairing with this phone's Wireless debugging.
  * While the user has "Pair device with pairing code" open in Settings, this service finds the
- * pairing port and shows a notification where the 6-digit code can be typed without leaving Settings.
+ * pairing port. The code is typed into Phone Mic's own code box (Settings and Phone Mic side by side
+ * in split screen), or, as a fallback, into the notification.
  */
 public class PairingService extends Service {
 
     public static final String ACTION_START = "start";
-    private static final String ACTION_CODE = "code";
-    private static final String ACTION_STOP = "stop";
+    public static final String ACTION_CODE = "code";
+    public static final String ACTION_STOP = "stop";
+    /** Code typed in the app's own code box (plain string extra). */
+    public static final String EXTRA_CODE = "code_text";
     private static final String KEY_CODE = "pairing_code";
     private static final String CHANNEL = "pairing";
     private static final int NOTIFICATION_ID = 7;
@@ -35,7 +38,40 @@ public class PairingService extends Service {
     private AdbMdns mdns;
     private volatile int pairingPort = -1;
     private volatile boolean busy;
+    private volatile String pendingCode;
     private final Handler handler = new Handler(Looper.getMainLooper());
+
+    // ---------- State for the app's own code box ----------
+
+    public enum State { SEARCHING, READY, PAIRING, FAILED, DONE, NEEDS_FINISH, STOPPED }
+
+    public interface Listener {
+        void onPairingState(State state);
+    }
+
+    private static volatile State state = State.STOPPED;
+    private static Listener listener;
+
+    public static State state() {
+        return state;
+    }
+
+    /** Is a pairing attempt running (so the code box should be shown)? */
+    public static boolean isActive() {
+        return state != State.STOPPED && state != State.DONE && state != State.NEEDS_FINISH;
+    }
+
+    public static void setListener(Listener l) {
+        listener = l;
+    }
+
+    private void setState(State s) {
+        state = s;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            Listener l = listener;
+            if (l != null) l.onPairingState(s);
+        });
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -47,8 +83,11 @@ public class PairingService extends Service {
         String action = intent == null ? ACTION_START : String.valueOf(intent.getAction());
         switch (action) {
             case ACTION_CODE:
-                Bundle results = RemoteInput.getResultsFromIntent(intent);
-                CharSequence code = results == null ? null : results.getCharSequence(KEY_CODE);
+                CharSequence code = intent.getStringExtra(EXTRA_CODE);
+                if (code == null) {
+                    Bundle results = RemoteInput.getResultsFromIntent(intent);
+                    code = results == null ? null : results.getCharSequence(KEY_CODE);
+                }
                 Log.i(TAG, "code entered, port=" + pairingPort);
                 if (code != null) pair(code.toString().trim());
                 break;
@@ -73,10 +112,12 @@ public class PairingService extends Service {
             if (!busy) {
                 notify(simple("Pairing stopped", "Open Phone Mic and tap “Start” again.", false));
                 stopMdns();
+                setState(State.STOPPED);
                 stopForeground(STOP_FOREGROUND_DETACH);
                 stopSelf();
             }
         }, 10 * 60_000L);
+        if (!busy) setState(pairingPort > 0 ? State.READY : State.SEARCHING);
         if (mdns == null) {
             Log.i(TAG, "starting mDNS discovery for pairing");
             mdns = new AdbMdns(this, AdbMdns.SERVICE_TYPE_TLS_PAIRING, this::onPort);
@@ -90,16 +131,27 @@ public class PairingService extends Service {
         Log.i(TAG, "pairing service found: " + host + ":" + port);
         if (port <= 0 || busy) return;
         pairingPort = port;
+        String waiting = pendingCode;
+        if (waiting != null) {
+            // The code was typed before the pairing box was found: use it now.
+            pendingCode = null;
+            pair(waiting);
+            return;
+        }
+        setState(State.READY);
         notify(askCode("Pairing code screen found", "Tap “Enter code” and type the 6-digit Wi‑Fi pairing code shown in Settings."));
     }
 
     private void pair(String code) {
         if (busy) return;
         if (pairingPort <= 0) {
+            // Pairing box not found yet: keep the code and use it as soon as it is.
+            pendingCode = code;
             notify(searching());
             return;
         }
         busy = true;
+        setState(State.PAIRING);
         notify(simple("Pairing…", "Please wait.", true));
         new Thread(() -> {
             try {
@@ -108,6 +160,7 @@ public class PairingService extends Service {
             } catch (Throwable t) {
                 Log.e(TAG, "pairing failed", t);
                 busy = false;
+                setState(State.FAILED);
                 notify(askCode("Code not accepted", "Check the 6-digit code in Settings and try again."));
                 return;
             }
@@ -117,10 +170,12 @@ public class PairingService extends Service {
                 // First connection grants the app the right to switch debugging on/off by itself.
                 String[] r = MicJob.runBlocking(this, MicJob.CMD_STATUS, m -> { });
                 boolean ok2 = r[0].equals(MicJob.Outcome.ON.name()) || r[0].equals(MicJob.Outcome.OFF.name());
+                setState(ok2 ? State.DONE : State.NEEDS_FINISH);
                 notify(simple(ok2 ? "Setup complete ✓" : "Paired ✓ – one more step",
                         ok2 ? "Go back to Phone Mic." : "Open Phone Mic → Set up → step 6 “Finish”.", false));
             } catch (Throwable t) {
                 Log.e(TAG, "setup after pairing failed", t);
+                setState(State.NEEDS_FINISH);
                 notify(simple("Paired ✓ – one more step", "Open Phone Mic → Set up → step 6 “Finish”.", false));
             }
             stopMdns();
@@ -131,6 +186,7 @@ public class PairingService extends Service {
 
     private void finish() {
         stopMdns();
+        setState(State.STOPPED);
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
@@ -146,6 +202,7 @@ public class PairingService extends Service {
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         stopMdns();
+        if (isActive()) setState(State.STOPPED);
         super.onDestroy();
     }
 
@@ -154,7 +211,7 @@ public class PairingService extends Service {
     private Notification searching() {
         return base("Phone Mic: waiting for the pairing code",
                 "In Settings tap “Wireless debugging” → “Pair device with pairing code”. A 6-digit code appears; "
-                        + "then come back here and tap “Enter code”.", true)
+                        + "type it into the Phone Mic code box.", true)
                 .addAction(stopAction())
                 .build();
     }
