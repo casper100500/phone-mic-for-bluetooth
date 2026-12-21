@@ -40,6 +40,8 @@ mode.
 Tested on a Samsung Galaxy S23 Ultra, December 2026.
 [Report another app](https://github.com/casper100500/phone-mic-for-bluetooth/issues).
 
+⭐ **Did it help you?** Leave a star at the top of this page, so other people can find it too.
+
 ## Why
 
 Bluetooth headphone microphones are often poor: the other side hears you muffled,
